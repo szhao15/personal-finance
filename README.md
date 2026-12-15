@@ -1,6 +1,6 @@
 # personal-finance
 
-A privacy-first personal finance app that runs entirely on your own machine. See [requirements.md](requirements.md) for goals and decisions.
+A privacy-first personal finance app that runs entirely on your own machine. See [requirements.md](requirements.md) for scope and decisions, and [backlog.md](backlog.md) for planned work.
 
 ## Run it
 
