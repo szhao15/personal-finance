@@ -20,6 +20,7 @@ START, END = dt.date(2026, 6, 1), dt.date(2026, 11, 8)
 
 # Everyday: (description, bank category, min amount, max amount, average visits per month)
 # Monthly:  (description, bank category, amount or None for random, day of month)
+# Weekly:   (description, bank category, amount, weekday with Monday = 0)
 CHASE_EVERYDAY = [
     ("FAKE GROCER #101", "Groceries", 40, 140, 4),
     ("SAMPLE MARKET", "Groceries", 15, 60, 3),
@@ -40,6 +41,7 @@ CHASE_MONTHLY = [
     ("DEMO ELECTRIC CO", "Bills & Utilities", None, 18),
     ("FAKE WIRELESS", "Bills & Utilities", Decimal("65.00"), 22),
 ]
+CHASE_WEEKLY = [("FAKEFRESH MEAL KIT", "Food & Drink", Decimal("59.99"), 0)]
 
 CITI_EVERYDAY = [
     ("FAKE GROCER #205", "Merchandise", 30, 110, 2),  # history (Chase) -> Groceries
@@ -73,9 +75,14 @@ def money(low, high, rng):
     return Decimal(rng.uniform(low, high)).quantize(Decimal("0.01"))
 
 
-def make_rows(rng, everyday, monthly, refund, payment):
+def make_rows(rng, everyday, monthly, refund, payment, weekly=()):
     """Rows of (date, description, bank category, type, amount); amount negative = money out."""
     rows = []
+    for desc, cat, amount, weekday in weekly:  # no randomness: other rows keep their dates and amounts
+        day = START + dt.timedelta(days=(weekday - START.weekday()) % 7)
+        while day <= END:
+            rows.append((day, desc, cat, "Sale", -amount))
+            day += dt.timedelta(days=7)
     for month in months():
         days_in_month = (dt.date(month.year + month.month // 12, month.month % 12 + 1, 1) - month).days
         for desc, cat, low, high, visits in everyday:
@@ -90,7 +97,7 @@ def make_rows(rng, everyday, monthly, refund, payment):
 
 
 def write_chase(path, rng):
-    rows = make_rows(rng, CHASE_EVERYDAY, CHASE_MONTHLY, ("EXAMPLE OUTFITTERS", "Shopping"), ("Payment Thank You-Mobile", Decimal("1450.00")))
+    rows = make_rows(rng, CHASE_EVERYDAY, CHASE_MONTHLY, ("EXAMPLE OUTFITTERS", "Shopping"), ("Payment Thank You-Mobile", Decimal("1450.00")), CHASE_WEEKLY)
     lines = [
         f"Chase0000_Activity{START:%Y%m%d}_{END:%Y%m%d}_{END:%Y%m%d}",
         "Transaction Date,Post Date,Description,Category,Type,Amount,Memo",
