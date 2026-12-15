@@ -14,11 +14,11 @@ depends_on = None
 # Frozen copy of app.needs.DEFAULT_NEED_NAMES at the time of this migration, so later changes
 # to the defaults don't change what this migration did.
 DEFAULT_NEED_NAMES = (
-    "home", "housing", "rent", "mortgage",
+    "housing", "rent", "mortgage",
     "groceries",
     "bills & utilities", "utilities",
-    "gas", "transportation", "auto", "automotive",
-    "health & wellness", "health", "insurance",
+    "gas", "transportation",
+    "health", "medical", "insurance",
 )
 
 

@@ -58,7 +58,9 @@ BILT_EVERYDAY = [
 ]
 BILT_MONTHLY = [
     ("LA Fitness", None, Decimal("37.92"), 8),  # built-in list -> Health & Wellness
-    ("Bilt Rent Placeholder Apts", None, Decimal("1650.00"), 1),  # unknown -> Uncategorized
+    ("Bilt Rent Placeholder Apts", None, Decimal("1650.00"), 1),  # built-in list -> Housing
+    ("Demo City Electric", None, Decimal("84.30"), 15),  # built-in list -> Bills & Utilities
+    ("Sample Water Utility", None, Decimal("42.15"), 20),  # built-in list -> Bills & Utilities
 ]
 
 

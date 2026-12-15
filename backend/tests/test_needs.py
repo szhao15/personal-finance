@@ -2,17 +2,20 @@ from app.needs import DEFAULT_NEEDS, is_default_need
 
 
 def test_chase_names_that_are_needs():
-    for name in ["Groceries", "Bills & Utilities", "Gas", "Health & Wellness", "Home", "Automotive"]:
+    for name in ["Groceries", "Bills & Utilities", "Gas"]:
         assert is_default_need(name), name
 
 
 def test_alternative_names_are_needs_case_insensitively():
-    for name in ["housing", "RENT", "Mortgage ", "utilities", "Transportation", "auto", "health", "Insurance"]:
+    for name in ["Housing", "housing", "RENT", "Mortgage ", "utilities", "Transportation", "health", "Medical", "Insurance"]:
         assert is_default_need(name), name
 
 
 def test_other_categories_are_not_needs():
-    for name in ["Food & Drink", "Travel", "Shopping", "Entertainment", "Personal", "Home Improvement", "Gas Station", ""]:
+    for name in [
+        "Home", "Automotive", "Auto", "Health & Wellness", "Travel",  # too mixed to assume
+        "Food & Drink", "Shopping", "Entertainment", "Personal", "Gas Station", "",
+    ]:
         assert not is_default_need(name), name
 
 
