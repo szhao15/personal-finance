@@ -25,6 +25,7 @@ import { api, money, type Account, type Category, type ImportRecord, type Previe
 import { CategoryManager } from "./CategoryManager";
 import { CategoryChart, MerchantChart, PaceChart, TrendChart, categoryColors } from "./Charts";
 import { CategoryFilter, FilterBar } from "./Filters";
+import { RecurringCharges } from "./RecurringCharges";
 
 type Status = { kind: "error" | "info"; text: string } | null;
 
@@ -299,6 +300,10 @@ export default function App() {
           <PaceChart {...pace} />
         </ChartCard>
       </div>
+
+      <section>
+        <RecurringCharges accountIds={accountIds} reloadKey={transactions} />
+      </section>
 
       <section>
         <details className="collapsible" open>
