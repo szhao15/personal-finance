@@ -96,9 +96,10 @@ def records(reader: csv.DictReader, first_line_no: int):
 
 def parse(text: str) -> tuple[str, str | None, list[Row]]:
     """Return (bank name, card last 4 if the file names it, rows)."""
-    from . import bilt, chase, citi  # imported here: the bank modules import helpers from this one
+    from . import bilt, chase, citi, sofi  # imported here: the bank modules import helpers from this one
 
-    banks = [("Chase", chase), ("Citi", citi), ("Bilt", bilt)]
+    # SoFi last: its check is the loosest (Date, Description, Amount plus one SoFi column).
+    banks = [("Chase", chase), ("Citi", citi), ("Bilt", bilt), ("SoFi", sofi)]
     lines = text.splitlines()
     for i, line in enumerate(lines):
         delimiter = "\t" if "\t" in line and "," not in line else ","
@@ -110,4 +111,6 @@ def parse(text: str) -> tuple[str, str | None, list[Row]]:
                 last4, rows = module.parse("\n".join(lines[:i]), reader, first_line_no=i + 2)
                 assign_dedup_keys(rows)
                 return name, last4, rows
-    raise ParseError("Unrecognized statement: expected a Chase, Citi or Bilt credit card CSV export")
+    raise ParseError(
+        "Unrecognized statement: expected a Chase, Citi or Bilt credit card CSV export, or a SoFi bank account CSV export"
+    )
