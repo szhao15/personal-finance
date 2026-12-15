@@ -12,9 +12,16 @@ Privacy-first, local-first personal finance app: React and TypeScript in `fronte
 - If nothing is being worked on and the user hasn't asked for something else, use the `next-story` skill.
 - When a new feature or follow-up comes up, add it to `backlog.md`.
 - Update a story's status as its work starts and finishes.
+- Before a story is merged, show it working with the `demo-story` skill: a human-paced recording of the real UI with fake data, sent in chat and never committed.
+
+## Git
+
+- Every story or change gets its own `feature/…` branch from the latest `develop`; never commit directly to `develop` or `main`.
+- Commit and push incrementally. Feedback from the user gets its own `FIN-<n>: feedback: …` commit describing what was asked and changed.
+- Before opening a PR, merge `develop` into the branch, resolve conflicts and re-run tests. The `next-story` skill has the details.
 
 ## Rules
 
 - Never run `./prod` or read `.env.prod` or real statements. Develop with the fake data in `dev-data/`.
 - Money is `Decimal` / `NUMERIC(12,2)`, never float. Negative = money out.
-- Tests: `docker compose exec backend pytest` and `cd frontend && npm test`. Claude's settings block `docker compose exec`, so ask the user to run the backend tests.
+- Tests: `cd frontend && npm test` and `npx tsc --noEmit`. Claude's settings block `docker compose exec`, so run backend tests outside Docker: `python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt && cd backend && ../.venv/bin/pytest`.
