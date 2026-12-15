@@ -15,6 +15,7 @@ import {
   spendBy,
   spendingPace,
   topCategoryOf,
+  totalIncome,
   totalSpent,
   type Preset,
   type Range,
@@ -271,6 +272,10 @@ export default function App() {
           <div>
             <span className="muted">Total spent</span>
             <strong>{formatCents(totalSpent(visible))}</strong>
+          </div>
+          <div>
+            <span className="muted">Income</span>
+            <strong>{formatCents(totalIncome(visible))}</strong>
           </div>
           <div>
             <span className="muted">Transactions</span>

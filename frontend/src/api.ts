@@ -27,6 +27,7 @@ export type Transaction = {
   category: string | null;
   is_transfer: boolean;
   account: string;
+  account_type: AccountType;
   merchant_key: string;
 };
 export type Rule = { id: number; match_text: string; category: string };

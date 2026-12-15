@@ -249,7 +249,7 @@ def list_transactions(
     if start and end and start > end:
         raise HTTPException(400, "start must be on or before end")
     query = (
-        select(Transaction, Category.name, Account.name)
+        select(Transaction, Category.name, Account.name, Account.type)
         .join(Account)
         .outerjoin(Category, Transaction.category_id == Category.id)
         .order_by(Transaction.date.desc(), Transaction.id.desc())
@@ -270,8 +270,9 @@ def list_transactions(
             "category": category,
             "is_transfer": t.is_transfer,
             "account": account,
+            "account_type": account_type,
         }
-        for t, category, account in db.execute(query)
+        for t, category, account, account_type in db.execute(query)
     ]
 
 
