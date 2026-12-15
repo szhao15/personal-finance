@@ -1,7 +1,7 @@
 import datetime as dt
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Numeric, String, UniqueConstraint, false, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -24,6 +24,8 @@ class Category(Base):
     name: Mapped[str] = mapped_column(unique=True)
     # Set for a subcategory (e.g. Movies -> Entertainment). One level only: a parent has no parent.
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
+    # Spending here is a need (e.g. rent, groceries). A subcategory is also a need if its parent is.
+    is_need: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Rule(Base):
