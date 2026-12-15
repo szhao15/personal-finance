@@ -1,5 +1,7 @@
 // Amounts arrive as strings (exact decimals from Postgres); convert only for display.
-export type Account = { id: number; name: string; institution: string; last4: string | null };
+export type AccountType = "credit_card" | "checking" | "savings";
+export const ACCOUNT_TYPES: Record<AccountType, string> = { credit_card: "Credit card", checking: "Checking", savings: "Savings" };
+export type Account = { id: number; name: string; institution: string; type: AccountType; last4: string | null };
 export type PreviewRow = {
   date: string;
   merchant: string;
@@ -66,7 +68,7 @@ function upload<T>(path: string, accountId: number, file: File) {
 
 export const api = {
   accounts: () => request<Account[]>("/accounts"),
-  createAccount: (name: string) => request<Account>("/accounts", post({ name })),
+  createAccount: (name: string, type: AccountType) => request<Account>("/accounts", post({ name, type })),
   preview: (accountId: number, file: File) => upload<Preview>("/imports/preview", accountId, file),
   commit: (accountId: number, file: File) => upload<CommitResult>("/imports", accountId, file),
   imports: () => request<ImportRecord[]>("/imports"),

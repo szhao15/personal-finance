@@ -1,5 +1,6 @@
 import datetime as dt
 import hashlib
+from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
@@ -20,7 +21,7 @@ app = FastAPI(title="Personal Finance")
 class AccountIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     institution: str = "Unknown"  # set from the first imported statement
-    type: str = "credit_card"
+    type: Literal["credit_card", "checking", "savings"] = "credit_card"
 
 
 class RuleIn(BaseModel):
@@ -105,7 +106,9 @@ def existing_keys(db: Session, account_id: int, rows: list[statements.Row]) -> s
 @app.get("/accounts")
 def list_accounts(db: Session = Depends(get_session)):
     accounts = db.scalars(select(Account).order_by(Account.name))
-    return [{"id": a.id, "name": a.name, "institution": a.institution, "last4": a.last4} for a in accounts]
+    return [
+        {"id": a.id, "name": a.name, "institution": a.institution, "type": a.type, "last4": a.last4} for a in accounts
+    ]
 
 
 @app.post("/accounts", status_code=201)
@@ -113,7 +116,13 @@ def create_account(body: AccountIn, db: Session = Depends(get_session)):
     account = Account(**body.model_dump())
     db.add(account)
     db.commit()
-    return {"id": account.id, "name": account.name, "institution": account.institution, "last4": None}
+    return {
+        "id": account.id,
+        "name": account.name,
+        "institution": account.institution,
+        "type": account.type,
+        "last4": None,
+    }
 
 
 @app.post("/imports/preview")
