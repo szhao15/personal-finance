@@ -175,6 +175,12 @@ export default function App() {
       });
     });
 
+  const toggleNeed = (c: Category, isNeed: boolean) =>
+    run(async () => {
+      await api.setCategoryNeed(c.id, isNeed);
+      await loadData();
+    });
+
   const undoImport = (imp: ImportRecord) => {
     if (!window.confirm(`Undo import of ${imp.filename}? Its ${imp.row_count} transactions will be removed.`)) return;
     run(async () => {
@@ -381,9 +387,15 @@ export default function App() {
         <h2>Categories</h2>
         <p className="muted">
           Add your own categories, or subcategories to be more specific (e.g. Movies inside Entertainment). A parent's totals
-          include its subcategories.
+          include its subcategories. Mark the categories you need to live on (housing, groceries, utilities…) as needs.
         </p>
-        <CategoryManager categories={allCategories} onCreate={createCategory} onRename={renameCategory} onDelete={deleteCategory} />
+        <CategoryManager
+          categories={allCategories}
+          onCreate={createCategory}
+          onRename={renameCategory}
+          onDelete={deleteCategory}
+          onToggleNeed={toggleNeed}
+        />
       </section>
 
       <section>

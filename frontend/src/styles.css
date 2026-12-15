@@ -165,3 +165,6 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0 4px; }
 
 .imports { list-style: none; padding: 0; margin: 0; }
 .imports li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.needs-summary { margin-bottom: 12px; }
+.needs-breakdown { list-style: none; padding: 0; margin: 4px 0 0; max-width: 360px; }
+.needs-breakdown li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-variant-numeric: tabular-nums; }
