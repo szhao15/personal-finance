@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Category, Transaction } from "./api";
-import { monthlyNeeds, needCategoryNames, needsWindow } from "./needs";
+import type { AccountType, Category, Transaction } from "./api";
+import { monthlyNeeds, needCategoryNames } from "./needs";
 
 let id = 0;
-const tx = (date: string, amount: string, category: string | null, is_transfer = false): Transaction => ({
+const tx = (date: string, amount: string, category: string | null, is_transfer = false, account_type: AccountType = "credit_card"): Transaction => ({
   id: id++,
   date,
   merchant: "SHOP",
@@ -12,6 +12,7 @@ const tx = (date: string, amount: string, category: string | null, is_transfer =
   category,
   is_transfer,
   account: "Card",
+  account_type,
 });
 const cat = (name: string, is_need = false, parent: string | null = null): Category => ({ id: id++, name, parent, is_need });
 
@@ -22,7 +23,8 @@ const categories = [
   cat("Food & Drink"),
   cat("Coffee", false, "Food & Drink"),
 ];
-const today = new Date(2026, 11, 14); // Dec 14 2026 -> Sep, Oct, Nov 2026
+// Data from August 1 to November 8: the full months are August, September and October.
+const covers = [tx("2026-08-01", "-1.00", "Coffee"), tx("2026-11-08", "-1.00", "Coffee")];
 
 describe("need categories", () => {
   it("includes marked categories and subcategories of marked parents", () => {
@@ -33,67 +35,67 @@ describe("need categories", () => {
   });
 });
 
-describe("needs window", () => {
-  it("covers full calendar months before the current one", () => {
-    expect(needsWindow(3, today)).toEqual({ start: "2026-09-01", end: "2026-11-30" });
-    expect(needsWindow(1, today)).toEqual({ start: "2026-11-01", end: "2026-11-30" });
-  });
-  it("crosses a year", () => {
-    expect(needsWindow(3, new Date(2026, 0, 31))).toEqual({ start: "2025-10-01", end: "2025-12-31" });
-  });
-  it("rejects a bad month count", () => {
-    expect(() => needsWindow(0, today)).toThrow();
-    expect(() => needsWindow(1.5, today)).toThrow();
-  });
-});
-
 describe("monthly needs", () => {
   it("averages need spending, counting a subcategory of a need parent", () => {
     const txns = [
+      ...covers,
+      tx("2026-08-02", "-1500.00", "Rent"),
       tx("2026-09-01", "-1500.00", "Rent"),
       tx("2026-10-01", "-1500.00", "Rent"),
-      tx("2026-11-01", "-1500.00", "Rent"),
       tx("2026-10-12", "-90.30", "Groceries"),
-      tx("2026-11-03", "-5.00", "Coffee"), // not a need
-      tx("2026-11-04", "-12.00", null), // uncategorized: not a need
+      tx("2026-10-04", "-12.00", null), // uncategorized: not a need
     ];
-    const result = monthlyNeeds(txns, categories, 3, today);
-    expect(result.monthlyCents).toBe(153010); // (450000 + 9030) / 3
-    expect(result.byCategory).toEqual([
-      { name: "Rent", cents: 150000 },
-      { name: "Groceries", cents: 3010 },
-    ]);
-    expect(result).toMatchObject({ start: "2026-09-01", end: "2026-11-30", months: 3 });
+    expect(monthlyNeeds(txns, categories)).toEqual({
+      cents: 153010, // (450000 + 9030) / 3
+      byCategory: [
+        { name: "Rent", cents: 150000 },
+        { name: "Groceries", cents: 3010 },
+      ],
+      months: [
+        { month: "2026-08", cents: 150000 },
+        { month: "2026-09", cents: 150000 },
+        { month: "2026-10", cents: 159030 },
+      ],
+    });
   });
 
-  it("excludes transfers and nets refunds", () => {
+  it("leaves out transfers and bank deposits, and nets refunds", () => {
     const txns = [
+      ...covers,
       tx("2026-10-05", "-100.00", "Groceries"),
-      tx("2026-10-06", "40.00", "Groceries"), // refund
+      tx("2026-10-06", "40.00", "Groceries"), // card refund
       tx("2026-10-07", "-999.00", "Home", true), // transfer
+      tx("2026-10-08", "500.00", "Home", false, "checking"), // deposit
     ];
-    expect(monthlyNeeds(txns, categories, 3, today).monthlyCents).toBe(2000); // 60.00 / 3
+    expect(monthlyNeeds(txns, categories)!.cents).toBe(2000); // 60.00 / 3
   });
 
-  it("excludes the partial current month and months before the window", () => {
+  it("leaves out months the data only partly covers", () => {
     const txns = [
-      tx("2026-12-01", "-300.00", "Groceries"),
-      tx("2026-08-31", "-300.00", "Groceries"),
-      tx("2026-11-30", "-30.00", "Groceries"),
+      tx("2026-08-20", "-300.00", "Groceries"), // first import starts mid-month
       tx("2026-09-01", "-30.00", "Groceries"),
+      tx("2026-10-31", "-50.00", "Groceries"),
+      tx("2026-11-08", "-300.00", "Groceries"), // latest month so far
     ];
-    expect(monthlyNeeds(txns, categories, 3, today).monthlyCents).toBe(2000);
+    const result = monthlyNeeds(txns, categories)!;
+    expect(result.months.map((m) => m.month)).toEqual(["2026-09", "2026-10"]);
+    expect(result.cents).toBe(4000);
   });
 
-  it("counts months with no spending as zero", () => {
-    const txns = [tx("2026-11-10", "-600.00", "Groceries")];
-    expect(monthlyNeeds(txns, categories, 3, today).monthlyCents).toBe(20000);
-    expect(monthlyNeeds(txns, categories, 6, today).monthlyCents).toBe(10000);
+  it("includes the latest month when it is complete, and respects the limit", () => {
+    const txns = [tx("2026-09-01", "-10.00", "Groceries"), tx("2026-10-31", "-50.00", "Groceries")];
+    expect(monthlyNeeds(txns, categories)!.cents).toBe(3000);
+    expect(monthlyNeeds(txns, categories, 1)).toMatchObject({ cents: 5000, months: [{ month: "2026-10" }] });
   });
 
-  it("is zero with no needs or no data", () => {
-    expect(monthlyNeeds([], categories, 3, today)).toMatchObject({ monthlyCents: 0, byCategory: [] });
+  it("counts a covered month with no need spending as zero", () => {
+    expect(monthlyNeeds([...covers, tx("2026-10-10", "-600.00", "Groceries")], categories)!.cents).toBe(20000);
+  });
+
+  it("has no answer without a full month, and is zero with nothing marked", () => {
+    expect(monthlyNeeds([], categories)).toBeNull();
+    expect(monthlyNeeds([tx("2026-11-02", "-50.00", "Groceries"), tx("2026-11-08", "-5.00", "Groceries")], categories)).toBeNull();
     const unmarked = categories.map((c) => ({ ...c, is_need: false }));
-    expect(monthlyNeeds([tx("2026-11-01", "-50.00", "Groceries")], unmarked, 3, today).monthlyCents).toBe(0);
+    expect(monthlyNeeds([...covers, tx("2026-10-01", "-50.00", "Groceries")], unmarked)).toMatchObject({ cents: 0, byCategory: [] });
   });
 });

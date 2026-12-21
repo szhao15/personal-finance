@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import type { Category } from "./api";
-import { NeedsSummary } from "./NeedsSummary";
 
 /** Create, rename and delete categories, and mark which are needs. Subcategories are one level deep
  *  (e.g. Entertainment ↳ Movies); a subcategory of a need counts as a need. */
@@ -46,7 +45,6 @@ export function CategoryManager({
 
   return (
     <>
-      <NeedsSummary categories={categories} />
       <form onSubmit={create} className="row">
         <label>
           New category <input value={name} onChange={(e) => setName(e.target.value)} />
