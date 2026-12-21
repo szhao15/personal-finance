@@ -5,13 +5,13 @@ Privacy-first, local-first personal finance app: React and TypeScript in `fronte
 ## Where things go
 
 - `requirements.md`: scope, principles, constraints and decisions. Keep it short; no features.
-- `backlog.md`: every feature and idea, as stories with an ID, epic, priority and status.
+- `backlog.md`: every feature and idea still to build, as stories with an ID, epic and priority.
 
 ## Working from the backlog
 
 - If nothing is being worked on and the user hasn't asked for something else, use the `next-story` skill.
 - When a new feature or follow-up comes up, add it to `backlog.md`.
-- Update a story's status as its work starts and finishes.
+- The backlog lists only work that is left. When I approve a story's pull request, the `review-story` skill removes it; don't remove it earlier.
 - Before a story is merged, show it working with the `demo-story` skill: a human-paced recording of the real UI with fake data, sent in chat and never committed.
 
 ## Git
