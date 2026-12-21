@@ -50,14 +50,14 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3, FIN-41 | To do |
 | FIN-7 | Budgeting | Income vs. expenses chart | Cash flow per month. | P1 | FIN-3 | To do |
 | FIN-8 | Budgeting | Search transactions and filter by amount | Text search and a minimum and maximum amount. | P1 | | To do |
-| FIN-44 | Platform | Consistent UX and design | Choose one design direction from three mockups (`design/mockups/`), then define the layout, charts, wording and motion every section follows. | P0 | | In progress |
+| FIN-44 | Platform | Consistent UX and design | Based on the Statement mockup (`design/mockups/a-statement.html`): icon and word tabs, a category pie, and budgets inside Spending instead of their own tab. Then define the layout, charts, wording and motion every section follows. | P0 | | In progress |
 | FIN-11 | Platform | Automated checks in CI | GitHub Actions runs lint, tests and dependency and security scans on every push. | P1 | | To do |
 
 ## Enhancements: next (P2)
 
 | ID | Epic | Title | Description | Priority | Depends on | Status |
 |---|---|---|---|---|---|---|
-| FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. | P0 | | To do |
+| FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. Part of the Spending page, not a separate tab (FIN-44). | P0 | | To do |
 | FIN-9 | Platform | Export and back up data | Download everything as CSV or JSON, and make encrypted backups. | P1 | | To do |
 | FIN-10 | Platform | Delete all data | One action that permanently removes everything, with a confirmation. | P1 | | To do |
 | FIN-12 | Budgeting | Notes and tags | Add notes and tags to a transaction. | P2 | | To do |
