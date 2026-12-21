@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Transaction } from "./api";
+import type { AccountType, Transaction } from "./api";
 import {
   categoryStats,
   filterByCategories,
   formatDate,
+  isIncome,
+  isSpending,
   monthlyByCategory,
   parentMap,
   presetRange,
@@ -12,19 +14,28 @@ import {
   sortRows,
   spendBy,
   spendingPace,
+  totalIncome,
   totalSpent,
   categoryOf,
 } from "./analytics";
 
 let id = 0;
-const tx = (date: string, amount: string, category: string | null, merchant = "SHOP", is_transfer = false): Transaction => ({
+const tx = (
+  date: string,
+  amount: string,
+  category: string | null,
+  merchant = "SHOP",
+  is_transfer = false,
+  account_type: AccountType = "credit_card",
+): Transaction => ({
   id: id++,
   date,
   merchant,
   amount,
   category,
   is_transfer,
-  account: "Card",
+  account: account_type === "credit_card" ? "Card" : "Bank",
+  account_type,
   merchant_key: merchant,
 });
 const cat = (name: string, parent: string | null = null) => ({ id: id++, name, parent });
@@ -151,5 +162,32 @@ describe("sortRows", () => {
   it("does not change the original list", () => {
     sortRows(rows, "amount", "asc");
     expect(merchants(rows)).toEqual(["banana stand", "Apple Store", "Cafe 10", "Payment"]);
+  });
+});
+
+describe("income vs spending", () => {
+  const deposit = tx("2026-10-15", "1500.00", "Income", "FAKE EMPLOYER", false, "savings");
+  const interest = tx("2026-10-28", "31.22", null, "Interest earned", false, "savings");
+  const bankTransfer = tx("2026-10-01", "500.00", null, "Transfer from Checking", true, "savings");
+  const debitPurchase = tx("2026-10-12", "-4.50", "Food", "COFFEE", false, "checking");
+  const cardRefund = tx("2026-10-09", "20.00", "Shopping", "OUTFITTERS");
+
+  it("classifies rows", () => {
+    expect([deposit, interest].map(isIncome)).toEqual([true, true]);
+    expect([bankTransfer, debitPurchase, cardRefund].map(isIncome)).toEqual([false, false, false]);
+    expect([deposit, bankTransfer].map(isSpending)).toEqual([false, false]);
+    expect([debitPurchase, cardRefund].map(isSpending)).toEqual([true, true]);
+  });
+
+  it("keeps bank deposits out of spending while card refunds still offset it", () => {
+    const rows = [...sample, deposit, interest, bankTransfer, debitPurchase];
+    // sample spends 0.10 + 0.20 + 50.00 - 20.00 + 7.00 = 37.30; plus the 4.50 debit purchase
+    expect(totalSpent(rows)).toBe(4180);
+    expect(totalIncome(rows)).toBe(153122);
+    expect(spendBy(rows, categoryOf)).toEqual([
+      { name: "Shopping", cents: 3000 },
+      { name: "Uncategorized", cents: 700 },
+      { name: "Food", cents: 480 },
+    ]);
   });
 });

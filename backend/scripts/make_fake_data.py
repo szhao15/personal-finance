@@ -1,4 +1,4 @@
-"""Generate fake Chase, Citi and Bilt credit card CSVs for development.
+"""Generate fake Chase, Citi and Bilt credit card CSVs and a SoFi savings CSV for development.
 
 Every merchant, name and amount is made up. Output is deterministic (fixed random seeds),
 so regenerating produces the same files.
@@ -7,6 +7,7 @@ so regenerating produces the same files.
 
 The Citi and Bilt files reuse some Chase merchants (categorized by history), some well-known
 names (built-in list) and a few unknown ones (left Uncategorized for review).
+The SoFi savings file has transfers in and out (marked as transfers, not spending) and monthly interest.
 """
 
 import csv
@@ -17,6 +18,7 @@ from pathlib import Path
 
 OUT_DIR = Path(__file__).resolve().parents[2] / "dev-data"
 START, END = dt.date(2026, 6, 1), dt.date(2026, 11, 8)
+SOFI_END = dt.date(2026, 11, 30)  # a savings statement covers whole months
 
 # Everyday: (description, bank category, min amount, max amount, average visits per month)
 # Monthly:  (description, bank category, amount or None for random, day of month)
@@ -62,9 +64,9 @@ BILT_MONTHLY = [
 ]
 
 
-def months():
+def months(end=END):
     d = START.replace(day=1)
-    while d <= END:
+    while d <= end:
         yield d
         d = dt.date(d.year + d.month // 12, d.month % 12 + 1, 1)
 
@@ -127,12 +129,39 @@ def write_bilt(path, rng):
     return len(rows)
 
 
+def write_sofi_savings(path, rng):
+    """SoFi bank export (format unverified, see backend/app/sofi.py): signed amounts, ISO dates,
+    a running balance and a Status column. The last row is pending, so the parser skips it."""
+    events = []
+    for month in months(SOFI_END):
+        events.append((month.replace(day=1), "Transfer from Checking", "Transfer", Decimal("500.00")))
+        if month.month % 2 == 0:
+            events.append((month.replace(day=rng.randint(8, 20)), "Transfer to Checking", "Transfer", -money(100, 400, rng)))
+        events.append((month.replace(day=28), "Interest earned", "Interest", None))
+    events = sorted(events)
+
+    balance, rows = Decimal("10000.00"), []
+    for date, desc, kind, amount in events:
+        if amount is None:  # about 4% a year, paid monthly on the balance so far
+            amount = (balance * Decimal("0.04") / 12).quantize(Decimal("0.01"))
+        balance += amount
+        rows.append((date, desc, kind, amount, balance, "Posted"))
+    rows.append((SOFI_END, "Transfer from Checking", "Transfer", Decimal("250.00"), balance + Decimal("250.00"), "Pending"))
+    with path.open("w", newline="") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["Date", "Description", "Type", "Amount", "Current balance", "Status"])
+        for date, desc, kind, amount, bal, status in reversed(rows):  # newest first, like the other banks
+            out.writerow([f"{date:%Y-%m-%d}", desc, kind, amount, bal, status])
+    return len(rows)
+
+
 def main():
     OUT_DIR.mkdir(exist_ok=True)
     for name, writer, seed in [
         ("fake_chase_card.csv", write_chase, 42),
         ("fake_citi_card.csv", write_citi, 7),
         ("fake_bilt_card.csv", write_bilt, 9),
+        ("fake_sofi_savings.csv", write_sofi_savings, 11),
     ]:
         count = writer(OUT_DIR / name, random.Random(seed))
         print(f"Wrote {count} fake transactions to {OUT_DIR / name}")

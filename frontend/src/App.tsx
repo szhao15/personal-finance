@@ -15,12 +15,14 @@ import {
   spendBy,
   spendingPace,
   topCategoryOf,
+  totalIncome,
   totalSpent,
   type Preset,
   type Range,
   type SortDir,
   type SortKey,
 } from "./analytics";
+import { ACCOUNT_TYPES, type AccountType } from "./api";
 import { api, money, type Account, type Category, type ImportRecord, type Preview, type Rule, type Transaction } from "./api";
 import { CategoryManager } from "./CategoryManager";
 import { CategoryChart, MerchantChart, PaceChart, TrendChart, categoryColors } from "./Charts";
@@ -37,6 +39,7 @@ export default function App() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [importAccountId, setImportAccountId] = useState<number | null>(null);
   const [newAccount, setNewAccount] = useState("");
+  const [newAccountType, setNewAccountType] = useState<AccountType>("credit_card");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [imports, setImports] = useState<ImportRecord[]>([]);
@@ -109,7 +112,7 @@ export default function App() {
   const addAccount = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const account = await api.createAccount(newAccount.trim());
+      const account = await api.createAccount(newAccount.trim(), newAccountType);
       setNewAccount("");
       setImportAccountId(account.id);
       await loadAccounts();
@@ -271,6 +274,10 @@ export default function App() {
             <strong>{formatCents(totalSpent(visible))}</strong>
           </div>
           <div>
+            <span className="muted">Income</span>
+            <strong>{formatCents(totalIncome(visible))}</strong>
+          </div>
+          <div>
             <span className="muted">Transactions</span>
             <strong>{visible.length}</strong>
           </div>
@@ -325,7 +332,7 @@ export default function App() {
               {accounts.length === 0 && <option value="">No accounts yet</option>}
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {a.name} ({ACCOUNT_TYPES[a.type] ?? a.type})
                   {a.last4 ? ` ••${a.last4}` : ""}
                 </option>
               ))}
@@ -335,12 +342,23 @@ export default function App() {
             <label>
               New account <input value={newAccount} onChange={(e) => setNewAccount(e.target.value)} />
             </label>
+            <select
+              aria-label="Account type"
+              value={newAccountType}
+              onChange={(e) => setNewAccountType(e.target.value as AccountType)}
+            >
+              {Object.entries(ACCOUNT_TYPES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
             <button disabled={!newAccount.trim()}>Add</button>
           </form>
         </div>
         <form onSubmit={showPreview} className="row">
           <label>
-            Statement CSV (Chase, Citi or Bilt){" "}
+            Statement CSV (Chase, Citi, Bilt or SoFi){" "}
             <input
               ref={fileInput}
               type="file"
