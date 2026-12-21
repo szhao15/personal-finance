@@ -13,6 +13,7 @@ Unit tests aren't enough for review: the user wants to watch each feature work i
 - **One app at a time.** Every copy of the app uses ports 5173, 8000 and 5432, so record stories one after another.
 - **Recordings are not kept in the repo.** Write them to the session's scratchpad and send them in chat with `SendUserFile`.
 - **Drive the UI only.** Do not call the API directly, and do not seed the database.
+- **Match the proof to the change.** For a small visual change (an icon, spacing, wording), send only a screenshot of it. Send a video for a new feature or a changed flow.
 - **Don't film the setup.** List the accounts and statements the story needs in `accounts`. They are imported through the page before recording starts, and the video opens with a few seconds on what was loaded. Film an import only when the story is about importing.
 
 ## Steps
@@ -32,7 +33,7 @@ Unit tests aren't enough for review: the user wants to watch each feature work i
 
    `DEMO_PACE=1.5` slows it further. The first run installs Playwright and Chromium into this skill's folder and cache.
 3. Look at the screenshots yourself before sending anything. If a step failed or shows the wrong thing, fix the scenario or report the bug; don't send a broken demo as proof.
-4. Send the video and the key screenshots with `SendUserFile`, with a caption saying what each shows and anything that looked wrong.
+4. Send the video and the key screenshots (or only the screenshot, for a small visual change) with `SendUserFile`, with a caption saying what each shows and anything that looked wrong.
 
 ## Example scenario
 
