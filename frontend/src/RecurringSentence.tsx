@@ -26,6 +26,7 @@ export function RecurringSentence({ items, dismissed, onChange, onRestore }: {
                 <th>Next expected</th>
                 <th className="num">Amount</th>
                 <th className="num">Per month</th>
+                <th><span className="sr-only">Remove</span></th>
               </tr>
             </thead>
             <tbody>
@@ -37,17 +38,21 @@ export function RecurringSentence({ items, dismissed, onChange, onRestore }: {
                     <select
                       aria-label={`How often ${r.merchant} repeats`}
                       value={r.interval}
-                      onChange={(e) => onChange(r, (e.target.value || null) as Interval | null)}
+                      onChange={(e) => onChange(r, e.target.value as Interval)}
                     >
                       {Object.entries(INTERVAL_LABELS).map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
-                      <option value="">Not recurring</option>
                     </select>
                   </td>
                   <td>{shortDate(r.nextDate)}</td>
                   <td className="num">{formatCents(r.typicalCents)}</td>
                   <td className="num">{formatCents(r.monthlyCents)}</td>
+                  <td className="num">
+                    <button type="button" className="secondary" title="Not recurring: take it off this list" aria-label={`Remove ${r.merchant} from recurring charges`} onClick={() => onChange(r, null)}>
+                      Remove
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -58,14 +63,14 @@ export function RecurringSentence({ items, dismissed, onChange, onRestore }: {
         <ul className="imports small dismissed" aria-label="Marked as not recurring">
           {dismissed.map(({ setting, merchant }) => (
             <li key={setting.id}>
-              <span className="muted">{merchant}, about {formatCents(Math.round(Number(setting.amount) * 100))}: marked as not recurring</span>
+              <span className="muted">{merchant}, about {formatCents(Math.round(Number(setting.amount) * 100))}: removed, not recurring</span>
               <button className="secondary" onClick={() => onRestore(setting)} aria-label={`Undo: ${merchant} is not recurring`}>Undo</button>
             </li>
           ))}
         </ul>
       )}
       <p className="muted small">
-        Charges from the same merchant at a similar amount and a regular interval, in the last 13 months imported. To add one the app missed, use the repeat icon in the transactions below.
+        Charges from the same merchant at a similar amount and a regular interval, in the last 13 months imported. Removing one keeps its transactions. To add one the app missed, use the repeat icon in the transactions below.
       </p>
     </>
   );
