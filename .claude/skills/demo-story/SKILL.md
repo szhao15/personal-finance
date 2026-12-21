@@ -12,17 +12,18 @@ Unit tests aren't enough for review: the user wants to watch each feature work i
 - **Fake data only.** Never run `./prod` or point a demo at real statements. `run.sh` generates fake data and starts its own throwaway database.
 - **One app at a time.** Every copy of the app uses ports 5173, 8000 and 5432, so record stories one after another.
 - **Recordings are not kept in the repo.** Write them to the session's scratchpad and send them in chat with `SendUserFile`.
-- **Drive the UI only.** Do not call the API directly, and do not seed the database; import the fake CSVs through the page like a person would.
+- **Drive the UI only.** Do not call the API directly, and do not seed the database.
+- **Don't film the setup.** List the accounts and statements the story needs in `accounts`. They are imported through the page before recording starts, and the video opens with a few seconds on what was loaded. Film an import only when the story is about importing.
 
 ## Steps
 
-1. Write a scenario file in the scratchpad (not in the repo). It exports `default async function (demo)` and uses only the helpers below, starting from an empty app:
+1. Write a scenario file in the scratchpad (not in the repo). It exports `accounts` (`name`, `file` in `dev-data/`, and `type` when it isn't a credit card) and `default async function (demo)`, which starts on the Overview with that data loaded and uses only these helpers:
    - `demo.say(text)`: show a caption for what comes next.
    - `demo.click(locator, caption)`, `demo.select(locator, option, caption)`, `demo.type(locator, text, caption)`, `demo.upload(locator, demo.data("fake_chase_card.csv"), caption)`: each captions the step, moves a visible cursor to the control, highlights it, pauses, acts, and pauses again.
    - `demo.show(locator, caption, "shot-name")`: scroll to a result, hold it on screen and save a screenshot.
    - `demo.page` for locators, and `demo.wait()` after an action whose result loads slowly.
 
-   Set up what the story needs (accounts, imports), then show each acceptance point of the story with its own caption, ending on the result.
+   Go straight to the story and show each acceptance point of the story with its own caption, ending on the result.
 2. Run it against the story's checkout, after the branch has merged the latest `develop` (so the demo shows what the PR will merge):
 
    ```bash
@@ -36,14 +37,14 @@ Unit tests aren't enough for review: the user wants to watch each feature work i
 ## Example scenario
 
 ```js
+export const accounts = [
+  { name: "Chase", file: "fake_chase_card.csv" }, // first, so the others learn categories from it
+  { name: "Savings", file: "fake_sofi_savings.csv", type: "savings" },
+];
+
 export default async function (demo) {
   const { page } = demo;
-  const form = page.locator("form", { has: page.getByText("New account") });
-  await demo.type(form.getByRole("textbox"), "Chase Sapphire", "Name a new account");
-  await demo.click(form.getByRole("button", { name: "Add" }), "Add the account");
-  await demo.upload(page.locator('input[type="file"]'), demo.data("fake_chase_card.csv"), "Choose the fake Chase statement");
-  await demo.click(page.getByRole("button", { name: "Preview" }), "Preview the import");
-  await demo.show(page.locator(".preview"), "Rows found, with duplicates flagged", "preview");
-  await demo.click(page.getByRole("button", { name: /^Import \d+ transactions$/ }), "Confirm the import");
+  await demo.click(page.locator("nav a.spending"), "Open Spending");
+  await demo.show(page.locator(".rows"), "Spending by category, against the usual amount", "categories");
 }
 ```
