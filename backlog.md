@@ -57,7 +57,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 
 | ID | Epic | Title | Description | Priority | Depends on | Status |
 |---|---|---|---|---|---|---|
-| FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. Part of the Spending page, not a separate tab (FIN-44). | P0 | | To do |
+| FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. Part of the Spending page, not a separate tab (FIN-44). For a custom date range, add up whole months, share part months out by day, and count bills such as rent in full if they fall due in the range. | P0 | | To do |
 | FIN-9 | Platform | Export and back up data | Download everything as CSV or JSON, and make encrypted backups. | P1 | | To do |
 | FIN-10 | Platform | Delete all data | One action that permanently removes everything, with a confirmation. | P1 | | To do |
 | FIN-12 | Budgeting | Notes and tags | Add notes and tags to a transaction. | P2 | | To do |
