@@ -42,7 +42,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-3 | Budgeting | Track monthly income | A section for income by month, taken from bank deposits or entered by hand. | P0 | FIN-1 | To do |
 | FIN-4 | Budgeting | Detect recurring transactions | Find charges from the same merchant at a similar amount and regular interval. List subscriptions with the total monthly cost. | P0 | | To do |
 | FIN-40 | Budgeting | Show recurring transactions in budgets | In each budget, show the recurring transactions that count against it and how much of the budget they take up. | P0 | FIN-4, FIN-5 | To do |
-| FIN-41 | Budgeting | Mark budgets as needs | Flag a budget as a need, with a monthly total of all needs. | P0 | FIN-5 | To do |
+| FIN-41 | Budgeting | Mark different spending categories as needs (default: housing, groceries, utlities, transportation, health & insurance) | The user has the abillity to select different categories as a need, with a monthly total of all needs that can be used for an emergency fund calculator | P0 | | To do |
 | FIN-19 | Portfolio | Import investment holdings | CSV import from brokerages (Fidelity, Vanguard, Schwab) for 401k, Roth IRA, Traditional IRA, HSA, taxable and cash accounts: ticker, shares, cost basis and value. | P0 | | To do |
 | FIN-20 | Portfolio | Portfolio views | Total value, asset allocation (by account and combined) and breakdown by tax treatment. | P0 | FIN-19 | To do |
 | FIN-15 | Budgeting | Emergency fund calculator | Monthly needs times 3, 6 or 9 months, or a number of months I choose. Show how much of that target is already saved. | P1 | FIN-41 | To do |
