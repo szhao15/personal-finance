@@ -44,7 +44,8 @@ export function Overview({ txns, period, first, keyOf }: { txns: Transaction[]; 
           )}
         </Sentence>
       )}
-      {hasIncome && (
+      {/* Income far below spending usually means the paycheck account isn't imported, so say nothing. */}
+      {hasIncome && income > spent / 2 && (
         <p className="sentence">
           {wholeDollars(income)} came into your bank accounts,{" "}
           {income >= spent ? `and you${period.partial ? "’ve kept" : " kept"} ${wholeDollars(income - spent)} of it` : `${wholeDollars(spent - income)} less than you spent`}

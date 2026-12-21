@@ -65,6 +65,13 @@ describe("periods", () => {
     expect(presetDates("ytd", span)).toEqual({ start: "2026-08-01", end: "2026-11-08" }); // nothing before August
     expect(presetDates("all", span)).toEqual({ start: "2026-08-01", end: "2026-11-08" });
   });
+  it("follows the last purchase when a savings statement runs later than the cards", () => {
+    const later = spanOf([...sample, tx("2026-11-28", "31.22", null, "savings")])!;
+    expect(later).toEqual({ first: "2026-08-01", last: "2026-11-08", end: "2026-11-28" });
+    expect(monthPeriod("2026-11", later)).toEqual(nov);
+    expect(presetDates("all", later).end).toBe("2026-11-28"); // still reachable
+    expect(rangeProblem("2026-11-20", "2026-11-28", later)).toBeNull();
+  });
   it("explains ranges it can't use", () => {
     expect(rangeProblem("", "2026-10-01", span)).toMatch(/both/);
     expect(rangeProblem("2026-10-02", "2026-10-01", span)).toMatch(/before/);

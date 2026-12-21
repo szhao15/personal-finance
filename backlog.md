@@ -30,7 +30,8 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 - **Budgeting:** accounts, and one transaction list with sorting and filters for account, date range and category
 - **Budgeting:** categories and subcategories, rules, and learning from manual category changes
 - **Budgeting:** card payments marked as transfers
-- **Budgeting:** charts for spending by category, top merchants, spending over time and month-to-date pace
+- **Budgeting:** an Overview of the month against your usual spending, and a Spending page with a category pie, any date range, top merchants and month-by-month totals
+- **Platform:** one design for every section: side tabs, plain sentences, light and dark themes, and a phone layout (FIN-44)
 - **Platform:** separate dev (fake data) and prod (real data) copies
 
 ## MVP
@@ -50,7 +51,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3, FIN-41 | To do |
 | FIN-7 | Budgeting | Income vs. expenses chart | Cash flow per month. | P1 | FIN-3 | To do |
 | FIN-8 | Budgeting | Search transactions and filter by amount | Text search and a minimum and maximum amount. | P1 | | To do |
-| FIN-44 | Platform | Consistent UX and design | Based on the Statement mockup (`design/mockups/a-statement.html`): icon and word tabs, a category pie, and budgets inside Spending instead of their own tab. Then define the layout, charts, wording and motion every section follows. | P0 | | In progress |
+| FIN-44 | Platform | Consistent UX and design | Based on the Statement mockup (`design/mockups/a-statement.html`): icon and word tabs, a category pie, a date picker, and budgets inside Spending instead of their own tab. New sections reuse the pieces in `frontend/src/ui.tsx` and `Charts.tsx`. | P0 | | Done |
 | FIN-11 | Platform | Automated checks in CI | GitHub Actions runs lint, tests and dependency and security scans on every push. | P1 | | To do |
 
 ## Enhancements: next (P2)

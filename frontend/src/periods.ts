@@ -5,8 +5,10 @@ import type { Transaction } from "./api";
 /** Dates being looked at (inclusive). `month` is set when they are one calendar month; that month is
  *  `partial` when the imported data stops before it ends. */
 export type Period = { start: string; end: string; month: string | null; partial: boolean };
-/** First and last transaction dates. "Now" is the last imported day, not today: statements arrive monthly. */
-export type Span = { first: string; last: string };
+/** What the imported data covers. `last` is the last purchase and stands in for "today", since statements
+ *  arrive monthly. `end` is the last transaction of any kind: a savings statement can run past the cards',
+ *  and counting those extra days would make spending look low. */
+export type Span = { first: string; last: string; end: string };
 export type Key = (t: Transaction) => string;
 
 const USUAL_MONTHS = 3;
@@ -31,7 +33,9 @@ export function monthsBetween(start: string, end: string) {
 export function spanOf(txns: Transaction[]): Span | null {
   if (txns.length === 0) return null;
   const dates = txns.map((t) => t.date).sort();
-  return { first: dates[0], last: dates[dates.length - 1] };
+  const purchases = txns.filter(isSpending).map((t) => t.date).sort();
+  const end = dates[dates.length - 1];
+  return { first: dates[0], last: purchases[purchases.length - 1] ?? end, end };
 }
 
 export function monthPeriod(month: string, span: Span): Period {
@@ -50,17 +54,17 @@ export function rangePeriod(start: string, end: string, span: Span): Period {
 export function rangeProblem(start: string, end: string, span: Span): string | null {
   if (!start || !end) return "Enter both dates.";
   if (start > end) return "The start date must be on or before the end date.";
-  if (end < span.first || start > span.last) return "There are no transactions in those dates.";
+  if (end < span.first || start > span.end) return "There are no transactions in those dates.";
   return null;
 }
 
-/** Preset dates counted back from the last imported day and never earlier than the first. */
+/** Preset dates counted back from the last purchase and never earlier than the first. */
 export function presetDates(preset: Exclude<Preset, "custom">, span: Span) {
   const [y, m, d] = span.last.split("-").map(Number);
   const range = presetRange(preset, new Date(y, m - 1, d));
   const start = range.start && range.start > span.first ? range.start : span.first;
   // "This month" always starts on the 1st, even if the first purchase came later.
-  return { start: preset === "this-month" ? isoDate(new Date(y, m - 1, 1)) : start, end: range.end ?? span.last };
+  return { start: preset === "this-month" ? isoDate(new Date(y, m - 1, 1)) : start, end: range.end ?? span.end };
 }
 
 export const within = (txns: Transaction[], p: { start: string; end: string }) =>

@@ -9,7 +9,7 @@ export const OTHER = "Everything else";
 export const categoryColor = (colored: string[], name: string) => {
   const i = colored.indexOf(name);
   if (i !== -1) return `var(--c${i})`;
-  return name === UNCATEGORIZED ? "var(--muted)" : "var(--neutral)";
+  return name === UNCATEGORIZED ? "var(--neutral)" : "var(--muted)";
 };
 
 /** Running total for the month against the usual one. */
@@ -34,6 +34,7 @@ export function PaceChart({ data, label }: { data: { day: number; current: numbe
             tick={AXIS}
             width={58}
             tickCount={4}
+            domain={["auto", "auto"]}
             tickLine={false}
             axisLine={false}
           />
@@ -45,7 +46,7 @@ export function PaceChart({ data, label }: { data: { day: number; current: numbe
           {hasUsual && (
             <Line dataKey="usual" name="Usual" stroke="var(--muted)" strokeDasharray="3 4" dot={false} strokeWidth={1.5} isAnimationActive={false} />
           )}
-          <Line dataKey="current" name={label} stroke="var(--accent)" dot={false} strokeWidth={2.5} isAnimationActive={!matchMedia("(prefers-reduced-motion: reduce)").matches} animationDuration={700} />
+          <Line dataKey="current" name={label} stroke="var(--accent)" dot={false} strokeWidth={2.5} className="pace-now" isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

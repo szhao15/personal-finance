@@ -42,12 +42,13 @@ main.overview { max-width: 780px; }
 nav { position: sticky; top: 48px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 96px); }
 nav a, nav .fold { display: flex; align-items: center; gap: 12px; min-height: 44px; white-space: nowrap; color: var(--muted); text-decoration: none; transition: color 0.2s; }
 nav a { font: 19px/1 var(--serif); }
-nav a:hover, nav a[aria-current], nav .fold:hover { color: var(--text); }
 nav a[aria-current] { font-style: italic; }
 nav a[aria-current] svg { color: var(--accent); }
 nav svg { flex: none; }
 nav a.settings { margin-top: auto; }
 nav a.settings, nav .fold { font: 14px var(--sans); }
+nav button.fold { min-height: 44px; color: var(--muted); }
+nav a:hover, nav a[aria-current], nav button.fold:hover { color: var(--text); }
 .names-hidden nav span { display: none; }
 .page { animation: appear 0.25s ease-out; }
 @keyframes appear { from { opacity: 0; } }
@@ -115,6 +116,8 @@ button.row-line { display: grid; grid-template-columns: 8.5em 1fr 4em 8.5em; gap
 /* ---------- Charts ---------- */
 .pace { margin: 30px 0 6px; }
 .legend { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
+.pace-now path { animation: wipe 0.7s ease-out; }
+@keyframes wipe { from { clip-path: inset(-5px 100% -5px -5px); } to { clip-path: inset(-5px); } }
 .key-line { width: 20px; border-top: 2.5px solid var(--accent); }
 .key-line.usual { margin-left: 14px; border-top: 1.5px dashed var(--muted); }
 .scroll-x { overflow-x: auto; }
@@ -150,8 +153,7 @@ th button.sort { display: inline-flex; align-items: center; gap: 4px; min-height
 .sort-arrow.active { opacity: 1; color: var(--accent); }
 
 .settings section { margin-top: 44px; }
-.settings main, .settings { max-width: 780px; }
-nav a.settings { max-width: none; }
+main.settings { max-width: 780px; }
 .settings section > p { margin: 6px 0 10px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0; }
 .preview { margin-top: 20px; }

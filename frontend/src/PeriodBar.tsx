@@ -93,7 +93,7 @@ function DatePicker({ period, span, onPick }: { period: Period; span: Span; onPi
         {problem && <p className="error" role="alert">{problem}</p>}
         <button>Show these dates</button>
       </form>
-      <p className="muted small">Your statements cover {shortDate(span.first, true)} to {shortDate(span.last, true)}.</p>
+      <p className="muted small">Your statements cover {shortDate(span.first, true)} to {shortDate(span.end, true)}.</p>
     </>
   );
 }
