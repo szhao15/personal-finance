@@ -1,0 +1,10 @@
+Date,Description,Type,Amount,Current balance,Status
+2026-11-30,Transfer from Checking,Transfer,250.00,10812.34,Pending
+2026-11-28,Interest earned,Interest,31.22,10562.34,Posted
+2026-11-20,Withdrawal to Checking 0000,Withdrawal,-400.00,10531.12,Posted
+2026-11-15,FAKE EMPLOYER INC Direct Deposit,Direct Deposit,1500.00,10931.12,Posted
+2026-11-12,FAKE BANK CREDIT CRD AUTOPAY,Withdrawal,-212.40,9431.12,Posted
+2026-11-10,SAMPLE COFFEE CO,Debit Card,-4.50,9643.52,Posted
+2026-11-10,SAMPLE COFFEE CO,Debit Card,-4.50,9648.02,Posted
+2026-11-03,Vault transfer,Transfer,-100.00,9652.52,Posted
+2026-11-01,Deposit from Checking,Deposit,500.00,9752.52,Posted
