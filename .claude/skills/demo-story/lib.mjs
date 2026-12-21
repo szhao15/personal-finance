@@ -22,9 +22,54 @@ const OVERLAY = `
   .demo-highlight { outline: 3px solid rgb(239,68,68) !important; outline-offset: 3px !important; }
 `;
 
-export async function record({ url, scenario, data, out, name }) {
+/** Before recording: wait for the app, then add each account and import its statement through the
+ *  page at full speed, so the video doesn't spend time on it. */
+async function prepare(browser, { url, accounts, data }) {
+  const page = await browser.newPage();
+  // Vite installs packages on first start and the API runs migrations.
+  for (let i = 0; ; i++) {
+    try {
+      await page.goto(url, { timeout: 10000 });
+      await page.getByRole("heading", { name: "Personal Finance" }).waitFor({ timeout: 5000 });
+      await page.waitForTimeout(1500);
+      if (!(await page.getByRole("alert").isVisible())) break;
+    } catch {}
+    if (i > 90) throw new Error("the app did not come up");
+    await page.waitForTimeout(3000);
+  }
+  if (accounts.length) await page.locator("nav a.settings").click();
+  for (const { name, file, type = "credit_card" } of accounts) {
+    const form = page.locator("form", { has: page.getByText("New account") });
+    await form.getByRole("textbox").fill(name);
+    await form.getByLabel("Account type").selectOption(type);
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    await page.locator("select option:checked", { hasText: name }).waitFor({ state: "attached" });
+    await page.locator('input[type="file"]').setInputFiles(path.join(data, file));
+    await page.getByRole("button", { name: "Preview" }).click();
+    await page.getByRole("button", { name: /^Import \d+ transactions$/ }).click();
+    await page.locator(".imports li", { hasText: file }).waitFor();
+    console.log("loaded:", name, await page.getByText(/^Imported \d+ transactions/).innerText());
+  }
+  await page.close();
+}
+
+/** Open the video with a few seconds on the accounts and transactions that were loaded. */
+async function showLoaded({ page, say }) {
+  const glance = async (tab, section, caption) => {
+    await page.locator(`nav a.${tab}`).click();
+    await section.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await say(caption);
+  };
+  await glance("settings", page.locator("section", { has: page.getByRole("heading", { name: "Import history" }) }), "Already loaded: these accounts and fake statements");
+  await glance("spending", page.locator("section.transactions"), "And their transactions");
+  await page.goto(page.url().split("#")[0]); // start the story from the Overview
+  await page.waitForLoadState("networkidle");
+}
+
+export async function record({ url, scenario, accounts = [], data, out, name }) {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
+  await prepare(browser, { url, accounts, data });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     recordVideo: { dir: out, size: { width: 1440, height: 900 } },
@@ -107,19 +152,11 @@ export async function record({ url, scenario, data, out, name }) {
     },
   };
 
-  // Wait for the stack: Vite installs packages on first start and the API runs migrations.
-  for (let i = 0; ; i++) {
-    try {
-      await page.goto(url, { timeout: 10000 });
-      await page.getByRole("heading", { name: "Personal Finance" }).waitFor({ timeout: 5000 });
-      await page.waitForTimeout(1500);
-      if (!(await page.getByRole("alert").isVisible())) break;
-    } catch {}
-    if (i > 90) throw new Error("the app did not come up");
-    await page.waitForTimeout(3000);
-  }
+  await page.goto(url);
+  await page.waitForLoadState("networkidle");
 
   try {
+    if (accounts.length) await showLoaded(demo);
     await scenario(demo);
     await demo.say("End of demo");
   } finally {
