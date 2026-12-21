@@ -17,10 +17,9 @@
 //  - Still active: the latest charge is no more than 1.5 intervals before the latest
 //    transaction of its account. Using the account's newest transaction instead of today
 //    means a subscription doesn't disappear just because the next statement isn't imported yet.
-import type { Transaction } from "./api";
+//  - The user's own choices (RecurringSetting) win over all of this except "still active".
+import type { Interval, RecurringSetting, Transaction } from "./api";
 import { categoryOf, cents, isSpending } from "./analytics";
-
-export type Interval = "weekly" | "monthly" | "quarterly" | "yearly";
 
 export type Recurring = {
   merchant: string;
@@ -34,6 +33,10 @@ export type Recurring = {
   nextDate: string;
   /** What it costs per month on average, positive cents. */
   monthlyCents: number;
+  /** The transactions in the series. */
+  ids: number[];
+  /** Set when the user marked this charge as recurring, or changed how often. */
+  setting: RecurringSetting | null;
 };
 
 export const AMOUNT_TOLERANCE_PCT = 0.1;
@@ -110,31 +113,78 @@ function seriesOf(charges: Transaction[]): Transaction[][] {
   return [...found, ...[...byAmount.values()].filter((group) => group.length >= 3 && intervalOf(group))];
 }
 
-/** Recurring charges, largest monthly cost first, from the last 13 months of `txns`. */
-export function detectRecurring(txns: Transaction[]): Recurring[] {
-  const latestByAccount = new Map<string, string>();
-  for (const t of txns) {
-    if (t.date > (latestByAccount.get(t.account) ?? "")) latestByAccount.set(t.account, t.date);
-  }
-  const start = historyStart([...latestByAccount.values()].sort().pop() ?? "");
+const inBand = (gap: number, interval: Interval) => gap >= RULES[interval].minGap && gap <= RULES[interval].maxGap;
 
+/** Median days between charges, or null for fewer than two. */
+const typicalGap = (charges: Transaction[]) =>
+  charges.length < 2 ? null : median(charges.slice(1).map((t, i) => daysBetween(t.date, charges[i].date)));
+
+/** Charges covered by the user marking `amount` as recurring: every charge when the merchant bills on
+ *  that schedule (an electricity bill, whatever its amount), otherwise only those of a similar amount
+ *  (a subscription at a store that also sells other things). */
+function markedSeries(charges: Transaction[], amount: number, interval: Interval): Transaction[] {
+  const gap = typicalGap(charges);
+  if (charges.length >= 3 && gap !== null && inBand(gap, interval)) return charges;
+  const start = charges.findIndex((t) => similar(-cents(t.amount), amount));
+  if (start === -1) return [];
+  // Follow the amount both ways, since the price may have crept up after it was marked.
+  const newer = amountSeries(charges.slice(0, start + 1).reverse()).reverse();
+  return [...newer, ...amountSeries(charges.slice(start)).slice(1)];
+}
+
+type Series = { charges: Transaction[]; interval: Interval; setting: RecurringSetting | null };
+
+/** What the app detects for one merchant, corrected by the user's choices. */
+function applySettings(charges: Transaction[], settings: RecurringSetting[]): Series[] {
+  let detected: Series[] = seriesOf(charges).map((s) => ({ charges: s, interval: intervalOf(s)!, setting: null }));
+  const marked: Series[] = [];
+  for (const setting of settings) {
+    if (!setting.interval) continue;
+    const series = markedSeries(charges, cents(setting.amount), setting.interval);
+    if (series.length === 0) continue;
+    marked.push({ charges: series, interval: setting.interval, setting });
+    detected = detected.filter((d) => !d.charges.some((t) => series.includes(t)));
+  }
+  for (const setting of settings) {
+    if (setting.interval) continue;
+    const distance = (d: Series) => Math.abs(typicalOf(d.charges) - cents(setting.amount));
+    const closest = detected.filter((d) => d.charges.some((t) => similar(-cents(t.amount), cents(setting.amount)))).sort((a, b) => distance(a) - distance(b))[0];
+    detected = detected.filter((d) => d !== closest);
+  }
+  return [...marked, ...detected];
+}
+
+const typicalOf = (series: Transaction[]) => median(series.slice(0, 3).map((t) => -cents(t.amount)));
+
+/** Charges per merchant from the last 13 months, newest first. */
+function chargesByMerchant(txns: Transaction[]) {
+  const start = historyStart(txns.reduce((latest, t) => (t.date > latest ? t.date : latest), ""));
   const byMerchant = new Map<string, Transaction[]>();
   for (const t of txns) {
     if (!isSpending(t) || cents(t.amount) >= 0 || t.date < start) continue;
     byMerchant.set(t.merchant_key, [...(byMerchant.get(t.merchant_key) ?? []), t]);
   }
+  for (const charges of byMerchant.values()) charges.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  return byMerchant;
+}
+
+/** Recurring charges, largest monthly cost first, from the last 13 months of `txns`. */
+export function detectRecurring(txns: Transaction[], settings: RecurringSetting[] = []): Recurring[] {
+  const latestByAccount = new Map<string, string>();
+  for (const t of txns) {
+    if (t.date > (latestByAccount.get(t.account) ?? "")) latestByAccount.set(t.account, t.date);
+  }
 
   const found: Recurring[] = [];
-  for (const [merchantKey, charges] of byMerchant) {
-    charges.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-    for (const series of seriesOf(charges)) {
-      const interval = intervalOf(series)!;
+  for (const [merchantKey, charges] of chargesByMerchant(txns)) {
+    const own = settings.filter((s) => s.merchant_key === merchantKey);
+    for (const { charges: series, interval, setting } of applySettings(charges, own)) {
       const rule = RULES[interval];
       const last = series[0];
       const asOf = latestByAccount.get(last.account) ?? last.date;
       if (daysBetween(last.date, asOf) > rule.days * 1.5) continue; // stopped: probably cancelled
 
-      const typicalCents = median(series.slice(0, 3).map((t) => -cents(t.amount)));
+      const typicalCents = typicalOf(series);
       found.push({
         merchant: last.merchant,
         merchantKey,
@@ -145,10 +195,33 @@ export function detectRecurring(txns: Transaction[]): Recurring[] {
         lastDate: last.date,
         nextDate: rule.months ? addMonths(last.date, rule.months) : addDays(last.date, rule.days),
         monthlyCents: Math.round(rule.perMonth(typicalCents)),
+        ids: series.map((t) => t.id),
+        setting,
       });
     }
   }
   return found.sort((a, b) => b.monthlyCents - a.monthlyCents || a.merchant.localeCompare(b.merchant));
+}
+
+/** How often a charge the user is marking seems to repeat: the merchant's own rhythm, else the rhythm
+ *  of its charges of a similar amount, else monthly. */
+export function guessInterval(txns: Transaction[], charge: Pick<Transaction, "merchant_key" | "amount">): Interval {
+  const charges = chargesByMerchant(txns).get(charge.merchant_key) ?? [];
+  const alike = charges.filter((t) => similar(-cents(t.amount), -cents(charge.amount)));
+  for (const gap of [charges.length >= 3 ? typicalGap(charges) : null, typicalGap(alike)]) {
+    const interval = gap === null ? undefined : INTERVALS.find((name) => inBand(gap, name));
+    if (interval) return interval;
+  }
+  return "monthly";
+}
+
+/** Charges marked as not recurring, with the merchant's name as it appears in `txns`. */
+export function notRecurring(txns: Transaction[], settings: RecurringSetting[]) {
+  const byMerchant = chargesByMerchant(txns);
+  return settings.flatMap((s) => {
+    const latest = byMerchant.get(s.merchant_key)?.[0];
+    return s.interval === null && latest ? [{ setting: s, merchant: latest.merchant }] : [];
+  });
 }
 
 export const totalMonthly = (items: Recurring[]) => items.reduce((sum, r) => sum + r.monthlyCents, 0);

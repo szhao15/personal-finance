@@ -61,3 +61,15 @@ class Transaction(Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     is_transfer: Mapped[bool]
     dedup_key: Mapped[str] = mapped_column(String(64))
+
+
+class RecurringSetting(Base):
+    """The user's say on whether a charge repeats, over what the app detects. It covers the
+    merchant's charges of about this amount, including future ones."""
+
+    __tablename__ = "recurring_settings"
+    __table_args__ = (UniqueConstraint("merchant_key", "amount"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_key: Mapped[str]
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # typical charge, positive
+    interval: Mapped[str | None]  # weekly, monthly, quarterly or yearly; None = not recurring

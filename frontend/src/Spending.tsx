@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
-import { UNCATEGORIZED, categoryOf, filterByCategories, isSpending, spendBy, totalSpent, type Parents } from "./analytics";
-import type { Category, Transaction } from "./api";
+import { UNCATEGORIZED, categoryOf, cents, filterByCategories, isSpending, spendBy, totalSpent, type Parents } from "./analytics";
+import type { Category, Interval, RecurringSetting, Transaction } from "./api";
 import { MonthBars, OTHER, Pie, categoryColor, percent } from "./Charts";
 import { categoryRows, monthName, monthlySpent, periodLabel, usualSpent, versusUsual, wholeDollars, within, type Key, type Period } from "./periods";
+import { INTERVAL_LABELS, detectRecurring, guessInterval, notRecurring, type Recurring } from "./recurring";
 import { RecurringSentence } from "./RecurringSentence";
 import { TransactionTable, type Row as TableRow } from "./TransactionTable";
 import { PurchaseList, Row, Sentence } from "./ui";
 
 /** Where the money went, by category, for a month or any dates. */
-export function Spending({ txns, period, first, keyOf, colored, categories, parents, onCategoryChange }: {
+export function Spending({ txns, period, first, keyOf, colored, categories, parents, onCategoryChange, recurringSettings, onRecurring, onRecurringClear }: {
   txns: Transaction[];
   period: Period;
   first: string;
@@ -17,6 +18,9 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
   categories: Category[];
   parents: Parents;
   onCategoryChange: (row: TableRow, category: string | null) => void;
+  recurringSettings: RecurringSetting[];
+  onRecurring: (merchantKey: string, amount: string, interval: Interval | null) => void;
+  onRecurringClear: (setting: RecurringSetting) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -50,6 +54,38 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
     () => (filter === UNCATEGORIZED ? inPeriod.filter((t) => isSpending(t) && categoryOf(t) === UNCATEGORIZED) : filterByCategories(inPeriod, filter ? [filter] : [], parents)),
     [inPeriod, filter, parents],
   );
+
+  const recurring = useMemo(() => detectRecurring(txns, recurringSettings), [txns, recurringSettings]);
+  const recurringIds = useMemo(() => new Set(recurring.flatMap((r) => r.ids)), [recurring]);
+  const dismissed = useMemo(() => notRecurring(txns, recurringSettings), [txns, recurringSettings]);
+  const [recurringNote, setRecurringNote] = useState("");
+
+  const changeRecurring = (r: Recurring, interval: Interval | null) => {
+    // Unmarking something the app wouldn't detect on its own just forgets the mark.
+    const without = recurringSettings.filter((s) => s !== r.setting);
+    const stillDetected = detectRecurring(txns, without).some((d) => d.ids.some((i) => r.ids.includes(i)));
+    if (interval === null && r.setting && !stillDetected) onRecurringClear(r.setting);
+    else onRecurring(r.merchantKey, r.setting?.amount ?? (r.typicalCents / 100).toFixed(2), interval);
+  };
+
+  const toggleRecurring = (row: TableRow) => {
+    const current = recurring.find((r) => r.ids.includes(row.id));
+    if (current) {
+      changeRecurring(current, null);
+      setRecurringNote(`${current.merchant} no longer counts as recurring.`);
+      return;
+    }
+    const charge = { merchant_key: row.merchant_key!, amount: (-cents(row.amount) / 100).toFixed(2) };
+    const interval = guessInterval(txns, { ...charge, amount: row.amount });
+    const others = recurringSettings.filter((s) => s.merchant_key !== charge.merchant_key || s.amount !== charge.amount);
+    const result = detectRecurring(txns, [...others, { id: -1, ...charge, interval }]).find((r) => r.setting?.id === -1);
+    if (!result) {
+      setRecurringNote(`${row.merchant} wasn’t marked: it has no recent charge like this one, so it looks like it has stopped.`);
+      return;
+    }
+    onRecurring(charge.merchant_key, charge.amount, interval);
+    setRecurringNote(`${row.merchant} now counts as recurring (${INTERVAL_LABELS[interval].toLowerCase()}). You can change how often in the list of charges that repeat.`);
+  };
 
   const compared = usual === null ? "" : `, ${versusUsual(spent - usual)}${period.partial ? " for this point in the month" : ""}`;
   return (
@@ -138,7 +174,7 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
         </Sentence>
       )}
 
-      <RecurringSentence txns={txns} />
+      <RecurringSentence items={recurring} dismissed={dismissed} onChange={changeRecurring} onRestore={onRecurringClear} />
 
       <section className="transactions" aria-labelledby="transactions-title">
         <div className="section-head">
@@ -154,11 +190,12 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
             </select>
           </label>
         </div>
-        <p className="muted small">Change a category to fix it. Future imports from the same merchant will follow your choice.</p>
+        <p className="muted small">Change a category to fix it. Future imports from the same merchant will follow your choice. Use the repeat icon to mark a charge as recurring, or not.</p>
+        <p className="small" role="status">{recurringNote}</p>
         {table.length === 0 ? (
           <p className="muted">No transactions match.</p>
         ) : (
-          <TransactionTable rows={table} showAccount categories={categories} onCategoryChange={onCategoryChange} />
+          <TransactionTable rows={table} showAccount categories={categories} onCategoryChange={onCategoryChange} recurringIds={recurringIds} onRecurringToggle={toggleRecurring} />
         )}
       </section>
     </>

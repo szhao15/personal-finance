@@ -1,5 +1,6 @@
 import datetime as dt
 import hashlib
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
@@ -11,7 +12,7 @@ from sqlalchemy.orm import Session, aliased
 from . import statements
 from .categorize import categorize_rows
 from .db import get_session
-from .models import Account, Category, Import, Rule, Transaction
+from .models import Account, Category, Import, RecurringSetting, Rule, Transaction
 from .needs import is_default_need
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -43,6 +44,12 @@ class NewCategory(BaseModel):
 class UpdateCategory(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)  # rename
     is_need: bool | None = None  # mark or unmark as a need
+
+
+class RecurringIn(BaseModel):
+    merchant_key: str = Field(min_length=1)
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)  # typical charge, positive
+    interval: Literal["weekly", "monthly", "quarterly", "yearly"] | None  # None = not recurring
 
 
 def get_account(db: Session, account_id: int) -> Account:
@@ -400,3 +407,31 @@ def create_rule(body: RuleIn, db: Session = Depends(get_session)):
     )
     db.commit()
     return {"id": rule.id, "match_text": rule.match_text, "category": category.name}
+
+
+@app.get("/recurring")
+def list_recurring_settings(db: Session = Depends(get_session)):
+    return [
+        {"id": r.id, "merchant_key": r.merchant_key, "amount": str(r.amount), "interval": r.interval}
+        for r in db.scalars(select(RecurringSetting).order_by(RecurringSetting.id))
+    ]
+
+
+@app.put("/recurring")
+def set_recurring(body: RecurringIn, db: Session = Depends(get_session)):
+    """Mark a merchant's charges of about this amount as recurring, or as not recurring."""
+    stmt = insert(RecurringSetting).values(**body.model_dump())
+    db.execute(stmt.on_conflict_do_update(index_elements=["merchant_key", "amount"], set_={"interval": body.interval}))
+    db.commit()
+    return {"ok": True}
+
+
+@app.delete("/recurring/{setting_id}")
+def clear_recurring(setting_id: int, db: Session = Depends(get_session)):
+    """Forget the user's choice and go back to what the app detects."""
+    setting = db.get(RecurringSetting, setting_id)
+    if setting is None:
+        raise HTTPException(404, "Setting not found")
+    db.delete(setting)
+    db.commit()
+    return {"ok": True}

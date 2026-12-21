@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { UNCATEGORIZED, parentMap, topCategoryOf } from "./analytics";
-import { api, type Account, type Category, type ImportRecord, type Rule, type Transaction } from "./api";
+import { api, type Account, type Category, type ImportRecord, type Interval, type RecurringSetting, type Rule, type Transaction } from "./api";
 import { Overview } from "./Overview";
 import { PeriodBar } from "./PeriodBar";
 import { Settings, type Status } from "./Settings";
@@ -33,6 +33,7 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [imports, setImports] = useState<ImportRecord[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
+  const [recurringSettings, setRecurringSettings] = useState<RecurringSetting[]>([]);
   const [all, setAll] = useState<Transaction[] | null>(null); // null until loaded
   const [filtered, setFiltered] = useState<Transaction[]>([]); // the chosen accounts only
 
@@ -43,13 +44,14 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const everything = { start: null, end: null };
-    const [txns, chosen, accountList, categoryList, importList, ruleList] = await Promise.all([
+    const [txns, chosen, accountList, categoryList, importList, ruleList, recurringList] = await Promise.all([
       api.transactions({ ...everything, accountIds: [] }),
       accountIds.length ? api.transactions({ ...everything, accountIds }) : null,
       api.accounts(),
       api.categories(),
       api.imports(),
       api.rules(),
+      api.recurringSettings(),
     ]);
     setAll(txns);
     setFiltered(chosen ?? txns);
@@ -57,6 +59,7 @@ export default function App() {
     setCategories(categoryList);
     setImports(importList);
     setRules(ruleList);
+    setRecurringSettings(recurringList);
   }, [accountIds]);
 
   const run = async (action: () => Promise<void>) => {
@@ -97,6 +100,17 @@ export default function App() {
       if (result.updated > 1) setStatus({ kind: "info", text: `Changed ${result.updated} transactions from ${t.merchant}.` });
     });
   };
+
+  const setRecurring = (merchantKey: string, amount: string, interval: Interval | null) =>
+    run(async () => {
+      await api.setRecurring(merchantKey, amount, interval);
+      await reload();
+    });
+  const clearRecurring = (setting: RecurringSetting) =>
+    run(async () => {
+      await api.clearRecurring(setting.id);
+      await reload();
+    });
 
   const parents = useMemo(() => parentMap(categories), [categories]);
   // Pages group by top-level category: Movies counts as Entertainment.
@@ -177,6 +191,9 @@ export default function App() {
                   categories={categories}
                   parents={parents}
                   onCategoryChange={changeCategory}
+                  recurringSettings={recurringSettings}
+                  onRecurring={setRecurring}
+                  onRecurringClear={clearRecurring}
                 />
               )}
             </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Transaction } from "./api";
-import { addMonths, detectRecurring, historyStart, totalMonthly } from "./recurring";
+import type { Interval, RecurringSetting, Transaction } from "./api";
+import { addMonths, detectRecurring, guessInterval, historyStart, notRecurring, totalMonthly } from "./recurring";
 
 let id = 0;
 const tx = (date: string, amount: string, merchant: string, opts: Partial<Transaction> = {}): Transaction => ({
@@ -128,6 +128,62 @@ describe("detectRecurring", () => {
     ]);
     expect(result.map((r) => r.merchant)).toEqual(["GYM", "STREAMFLIX"]);
     expect(totalMonthly(result)).toBe(6049);
+  });
+});
+
+describe("the user's choices", () => {
+  const set = (merchant_key: string, amount: string, interval: Interval | null): RecurringSetting => ({ id: id++, merchant_key, amount, interval });
+  const bills = MONTHS.map((m, i) => tx(`${m}-18`, ["-61.00", "-128.00", "-75.00", "-110.00", "-64.00", "-97.00"][i], "ELECTRIC CO"));
+
+  it("removes a charge marked as not recurring, also after a small price change", () => {
+    const gym = monthly("GYM", "-45.00", MONTHS);
+    expect(detectRecurring(gym, [set("GYM", "45.00", null)])).toEqual([]);
+    expect(detectRecurring(gym, [set("GYM", "43.50", null)])).toEqual([]);
+    expect(detectRecurring(gym, [set("OTHER", "45.00", null)])).toHaveLength(1);
+  });
+
+  it("removes only the closest of two subscriptions at one merchant", () => {
+    const apps = [...monthly("APP STORE", "-9.99", MONTHS, "05"), ...monthly("APP STORE", "-10.99", MONTHS, "20")];
+    expect(detectRecurring(apps, [set("APP STORE", "9.99", null)]).map((r) => r.typicalCents)).toEqual([1099]);
+  });
+
+  it("counts a varying bill marked as recurring, with all its charges", () => {
+    expect(guessInterval(bills, bills[5])).toBe("monthly");
+    const [r] = detectRecurring(bills, [set("ELECTRIC CO", "97.00", "monthly")]);
+    expect(r).toMatchObject({ interval: "monthly", count: 6, typicalCents: 9700, nextDate: "2026-12-18" });
+  });
+
+  it("counts a new subscription from its first charge, apart from other purchases there", () => {
+    const store = [tx("2026-11-01", "-14.99", "STORE"), ...["2026-10-28", "2026-11-04", "2026-11-06"].map((d) => tx(d, "-80.00", "STORE"))];
+    expect(guessInterval(store, store[0])).toBe("monthly");
+    const [r] = detectRecurring(store, [set("STORE", "14.99", "monthly")]);
+    expect(r).toMatchObject({ count: 1, typicalCents: 1499, monthlyCents: 1499, ids: [store[0].id] });
+    const single = [tx("2026-11-01", "-14.99", "NEW SUB")];
+    expect(guessInterval(single, single[0])).toBe("monthly");
+  });
+
+  it("changes how often without listing the charge twice", () => {
+    const result = detectRecurring(monthly("GYM", "-45.00", MONTHS), [set("GYM", "45.00", "quarterly")]);
+    expect(result.map((r) => [r.interval, r.monthlyCents])).toEqual([["quarterly", 1500]]);
+  });
+
+  it("follows a marked or dismissed subscription as its price creeps up", () => {
+    const creeping = MONTHS.map((m, i) => tx(`${m}-05`, (-20 * 1.08 ** i).toFixed(2), "STORE"));
+    const other = MONTHS.map((m, i) => tx(`${m}-${10 + i}`, `-${100 + i * 40}.00`, "STORE"));
+    const txns = [...creeping, ...other];
+    const [r] = detectRecurring(txns, [set("STORE", "20.00", "quarterly")]);
+    expect(r).toMatchObject({ interval: "quarterly", lastDate: "2026-11-05", count: 6 });
+    expect(detectRecurring(creeping, [set("STORE", "20.00", null)])).toEqual([]);
+  });
+
+  it("still drops a marked charge that has stopped", () => {
+    const txns = [tx("2026-06-03", "-9.99", "OLD SUB"), tx("2026-11-07", "-5.00", "COFFEE")];
+    expect(detectRecurring(txns, [set("OLD SUB", "9.99", "monthly")])).toEqual([]);
+  });
+
+  it("lists what was marked as not recurring", () => {
+    const settings = [set("GYM", "45.00", null), set("ELECTRIC CO", "97.00", "monthly"), set("GONE", "5.00", null)];
+    expect(notRecurring([...monthly("GYM", "-45.00", MONTHS), ...bills], settings).map((d) => d.merchant)).toEqual(["GYM"]);
   });
 });
 
