@@ -75,11 +75,11 @@ export function CategoryManager({
               </span>
               <span className="row">
                 {c.parent && needParents.has(c.parent) ? (
-                  <label className="muted" title={`Counts as a need because ${c.parent} is one`}>
+                  <label className="check muted" title={`Counts as a need because ${c.parent} is one`}>
                     <input type="checkbox" checked disabled /> Need (via {c.parent})
                   </label>
                 ) : (
-                  <label>
+                  <label className="check">
                     <input
                       type="checkbox"
                       checked={c.is_need}
