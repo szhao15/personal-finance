@@ -32,6 +32,8 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 - **Budgeting:** card payments marked as transfers, and SoFi transfers recognized from their wording
 - **Budgeting:** bank deposits kept out of spending, with a line on the Overview comparing them with spending
 - **Budgeting:** an Overview of the month against your usual spending, and a Spending page with a category pie, any date range, top merchants and month-by-month totals
+- **Budgeting:** recurring charges found by merchant, amount and timing, with their monthly cost; each can be added, removed or given a different schedule
+- **Budgeting:** categories marked as needs, with what they cost in a usual month
 - **Platform:** one design for every section: side tabs, plain sentences, light and dark themes, and a phone layout. New sections reuse the pieces in `frontend/src/ui.tsx` and `Charts.tsx`
 - **Platform:** separate dev (fake data) and prod (real data) copies
 
@@ -42,15 +44,13 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-1 | Budgeting | Confirm the SoFi import with a real export | The SoFi parser was built from the commonly documented layout. Compare the column headers of a real export with `Date, Description, Type, Amount, Current balance, Status` and fix any difference. | P0 | |
 | FIN-2 | Budgeting | Match transfers between my accounts | Pair the two sides of a card payment or a move to savings across accounts, so nothing is counted twice even when the wording doesn't say "transfer". | P0 | |
 | FIN-3 | Budgeting | Track monthly income | A section for income by month, taken from bank deposits or entered by hand. | P0 | |
-| FIN-4 | Budgeting | Detect recurring transactions | Find charges from the same merchant at a similar amount and regular interval. List subscriptions with the total monthly cost. | P0 | |
 | FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. Part of the Spending page, not a separate tab. For a custom date range, add up whole months, share part months out by day, and count bills such as rent in full if they fall due in the range. | P0 | |
-| FIN-40 | Budgeting | Show recurring transactions in budgets | In each budget, show the recurring transactions that count against it and how much of the budget they take up. | P0 | FIN-4, FIN-5 |
-| FIN-41 | Budgeting | Mark spending categories as needs | Choose which categories are needs (default: housing, groceries, utilities, transportation, health and insurance), with a monthly total of all needs that the emergency fund calculator can use. | P0 | |
+| FIN-40 | Budgeting | Show recurring transactions in budgets | In each budget, show the recurring transactions that count against it and how much of the budget they take up. | P0 | FIN-5 |
 | FIN-19 | Portfolio | Import investment holdings | CSV import from brokerages (Fidelity, Vanguard, Schwab) for 401k, Roth IRA, Traditional IRA, HSA, taxable and cash accounts: ticker, shares, cost basis and value. | P0 | |
 | FIN-20 | Portfolio | Portfolio views | Total value, asset allocation (by account and combined) and breakdown by tax treatment. | P0 | FIN-19 |
-| FIN-15 | Budgeting | Emergency fund calculator | Monthly needs times 3, 6 or 9 months, or a number of months I choose. Show how much of that target is already saved. | P1 | FIN-41 |
+| FIN-15 | Budgeting | Emergency fund calculator | Monthly needs times 3, 6 or 9 months, or a number of months I choose. Show how much of that target is already saved. | P1 | |
 | FIN-42 | Portfolio | Coast FIRE calculator | Set a coast FIRE goal (ages, retirement spending, withdrawal rate and expected return, all editable), choose which investment accounts count, and show how close I am. | P1 | FIN-19 |
-| FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3, FIN-41 |
+| FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3 |
 | FIN-7 | Budgeting | Income vs. expenses chart | Cash flow per month. | P1 | FIN-3 |
 | FIN-8 | Budgeting | Search transactions and filter by amount | Text search and a minimum and maximum amount. | P1 | |
 | FIN-11 | Platform | Automated checks in CI | GitHub Actions runs lint, tests and dependency and security scans on every push. | P1 | |
@@ -63,7 +63,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-10 | Platform | Delete all data | One action that permanently removes everything, with a confirmation. | P1 | |
 | FIN-12 | Budgeting | Notes and tags | Add notes and tags to a transaction. | P2 | |
 | FIN-13 | Budgeting | Split transactions | Divide one transaction across several categories. | P2 | |
-| FIN-14 | Budgeting | Subscription warnings and upcoming bills | Flag price increases and forgotten subscriptions, and list bills coming due. | P2 | FIN-4 |
+| FIN-14 | Budgeting | Subscription warnings and upcoming bills | Flag price increases and forgotten subscriptions, and list bills coming due. | P2 | |
 | FIN-16 | Budgeting | Savings goals | Targets such as "Vacation: $3k by June", with progress. | P2 | |
 | FIN-17 | Budgeting | Monthly and yearly reports | Summaries, including a year-end spending report. | P2 | |
 | FIN-18 | Budgeting | Import OFX/QFX files | Support the other common bank export formats. | P2 | |
