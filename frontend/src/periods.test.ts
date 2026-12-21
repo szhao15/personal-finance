@@ -19,7 +19,7 @@ import {
   usualSpent,
   versusUsual,
   wholeDollars,
-} from "./spending";
+} from "./periods";
 
 let id = 0;
 const tx = (date: string, amount: string, category: string | null = "Food", account_type: AccountType = "credit_card", is_transfer = false): Transaction => ({
