@@ -1,12 +1,14 @@
 // Recurring charge detection (FIN-4). Pure functions; all money math is in integer cents.
 //
 // How a merchant counts as recurring:
-//  - Only spending: transfers and credits/refunds (positive amounts) are ignored.
+//  - Only spending: transfers, deposits and refunds are ignored.
 //  - Charges are grouped by merchant_key. Starting from the latest charge and walking back,
 //    a charge joins the series if its amount is within AMOUNT_TOLERANCE_PCT (10%) or
 //    AMOUNT_TOLERANCE_CENTS ($2), whichever is larger, of the next-later charge in the series.
 //    Charges that don't match (one-off purchases at the same merchant) are skipped, and
 //    comparing neighbours lets a price drift slowly without breaking the series.
+//  - Charges left over are then grouped by exact amount (at least 3 each). This finds a second
+//    subscription at the same merchant, or one followed by a one-off purchase.
 //  - Every gap between consecutive charges in the series must fall in one interval's band
 //    (the bands allow for months of different length and a few days of posting delay):
 //      weekly 5-9 days, monthly 25-35, quarterly 84-98, yearly 350-380.
@@ -16,7 +18,7 @@
 //    transaction of its account. Using the account's newest transaction instead of today
 //    means a subscription doesn't disappear just because the next statement isn't imported yet.
 import type { Transaction } from "./api";
-import { categoryOf, cents, isoDate } from "./analytics";
+import { categoryOf, cents, isSpending } from "./analytics";
 
 export type Interval = "weekly" | "monthly" | "quarterly" | "yearly";
 
@@ -98,48 +100,58 @@ function intervalOf(series: Transaction[]): Interval | null {
   );
 }
 
-/** Recurring charges, largest monthly cost first. `txns` should cover about 13 months. */
+/** The recurring series among one merchant's charges (newest first). */
+function seriesOf(charges: Transaction[]): Transaction[][] {
+  const main = amountSeries(charges);
+  const found = intervalOf(main) ? [main] : [];
+  const rest = found.length ? charges.filter((t) => !main.includes(t)) : charges;
+  const byAmount = new Map<number, Transaction[]>();
+  for (const t of rest) byAmount.set(cents(t.amount), [...(byAmount.get(cents(t.amount)) ?? []), t]);
+  return [...found, ...[...byAmount.values()].filter((group) => group.length >= 3 && intervalOf(group))];
+}
+
+/** Recurring charges, largest monthly cost first, from the last 13 months of `txns`. */
 export function detectRecurring(txns: Transaction[]): Recurring[] {
   const latestByAccount = new Map<string, string>();
   for (const t of txns) {
     if (t.date > (latestByAccount.get(t.account) ?? "")) latestByAccount.set(t.account, t.date);
   }
+  const start = historyStart([...latestByAccount.values()].sort().pop() ?? "");
 
   const byMerchant = new Map<string, Transaction[]>();
   for (const t of txns) {
-    if (t.is_transfer || cents(t.amount) >= 0) continue;
+    if (!isSpending(t) || cents(t.amount) >= 0 || t.date < start) continue;
     byMerchant.set(t.merchant_key, [...(byMerchant.get(t.merchant_key) ?? []), t]);
   }
 
   const found: Recurring[] = [];
   for (const [merchantKey, charges] of byMerchant) {
     charges.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-    const series = amountSeries(charges);
-    const interval = intervalOf(series);
-    if (!interval) continue;
+    for (const series of seriesOf(charges)) {
+      const interval = intervalOf(series)!;
+      const rule = RULES[interval];
+      const last = series[0];
+      const asOf = latestByAccount.get(last.account) ?? last.date;
+      if (daysBetween(last.date, asOf) > rule.days * 1.5) continue; // stopped: probably cancelled
 
-    const rule = RULES[interval];
-    const last = series[0];
-    const asOf = latestByAccount.get(last.account) ?? last.date;
-    if (daysBetween(last.date, asOf) > rule.days * 1.5) continue; // stopped: probably cancelled
-
-    const typicalCents = median(series.slice(0, 3).map((t) => -cents(t.amount)));
-    found.push({
-      merchant: last.merchant,
-      merchantKey,
-      category: categoryOf(last),
-      interval,
-      typicalCents,
-      count: series.length,
-      lastDate: last.date,
-      nextDate: rule.months ? addMonths(last.date, rule.months) : addDays(last.date, rule.days),
-      monthlyCents: Math.round(rule.perMonth(typicalCents)),
-    });
+      const typicalCents = median(series.slice(0, 3).map((t) => -cents(t.amount)));
+      found.push({
+        merchant: last.merchant,
+        merchantKey,
+        category: categoryOf(last),
+        interval,
+        typicalCents,
+        count: series.length,
+        lastDate: last.date,
+        nextDate: rule.months ? addMonths(last.date, rule.months) : addDays(last.date, rule.days),
+        monthlyCents: Math.round(rule.perMonth(typicalCents)),
+      });
+    }
   }
   return found.sort((a, b) => b.monthlyCents - a.monthlyCents || a.merchant.localeCompare(b.merchant));
 }
 
 export const totalMonthly = (items: Recurring[]) => items.reduce((sum, r) => sum + r.monthlyCents, 0);
 
-/** Start of the history window: the first day of the month 13 months before `today`. */
-export const historyStart = (today = new Date()) => isoDate(new Date(today.getFullYear(), today.getMonth() - 13, 1));
+/** Start of the history window: the first day of the month 13 months before the latest transaction. */
+export const historyStart = (latest: string) => (latest ? addMonths(`${latest.slice(0, 7)}-01`, -13) : "");

@@ -12,6 +12,7 @@ const tx = (date: string, amount: string, merchant: string, opts: Partial<Transa
   category: "Entertainment",
   is_transfer: false,
   account: "Card",
+  account_type: "credit_card",
   ...opts,
 });
 const monthly = (merchant: string, amount: string, months: string[], day = "03", opts: Partial<Transaction> = {}) =>
@@ -80,6 +81,31 @@ describe("detectRecurring", () => {
     expect(r).toMatchObject({ interval: "monthly", typicalCents: 299, count: 6 });
   });
 
+  it("finds two subscriptions at the same merchant", () => {
+    const far = detectRecurring([...monthly("APP STORE", "-2.99", MONTHS, "05"), ...monthly("APP STORE", "-14.99", MONTHS, "20")]);
+    expect(far.map((r) => [r.typicalCents, r.interval])).toEqual([[1499, "monthly"], [299, "monthly"]]);
+    // Close enough in price to look like one series, on different days.
+    const close = detectRecurring([...monthly("APP STORE", "-9.99", MONTHS, "05"), ...monthly("APP STORE", "-10.99", MONTHS, "20")]);
+    expect(close.map((r) => r.typicalCents)).toEqual([1099, 999]);
+  });
+
+  it("finds a subscription when the newest charge is a one-off", () => {
+    const result = detectRecurring([...monthly("APP STORE", "-2.99", MONTHS), tx("2026-11-06", "-49.99", "APP STORE")]);
+    expect(result.map((r) => r.typicalCents)).toEqual([299]);
+  });
+
+  it("doesn't count an old price after a price change", () => {
+    const old = monthly("STREAMFLIX", "-10.00", MONTHS.slice(0, 3));
+    const now = monthly("STREAMFLIX", "-15.00", MONTHS.slice(3));
+    expect(detectRecurring([...old, ...now]).map((r) => r.typicalCents)).toEqual([1500]);
+  });
+
+  it("finds a bill paid from checking and ignores deposits", () => {
+    const rent = monthly("RENT", "-900.00", MONTHS, "01", { account_type: "checking" });
+    const pay = monthly("EMPLOYER", "2000.00", MONTHS, "15", { account_type: "checking" });
+    expect(detectRecurring([...rent, ...pay]).map((r) => r.merchant)).toEqual(["RENT"]);
+  });
+
   it("excludes transfers and refunds", () => {
     const payments = monthly("PAYMENT THANK YOU", "1450.00", MONTHS, "02", { is_transfer: true });
     const outgoingTransfers = monthly("TRANSFER TO SAVINGS", "-500.00", MONTHS, "01", { is_transfer: true });
@@ -112,6 +138,7 @@ describe("date helpers", () => {
   });
 
   it("starts the history 13 months back on the 1st", () => {
-    expect(historyStart(new Date(2026, 11, 14))).toBe("2025-11-01");
+    expect(historyStart("2026-12-14")).toBe("2025-11-01");
+    expect(historyStart("")).toBe("");
   });
 });

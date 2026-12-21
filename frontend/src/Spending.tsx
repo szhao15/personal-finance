@@ -3,6 +3,7 @@ import { UNCATEGORIZED, categoryOf, filterByCategories, isSpending, spendBy, tot
 import type { Category, Transaction } from "./api";
 import { MonthBars, OTHER, Pie, categoryColor, percent } from "./Charts";
 import { categoryRows, monthName, monthlySpent, periodLabel, usualSpent, versusUsual, wholeDollars, within, type Key, type Period } from "./periods";
+import { RecurringSentence } from "./RecurringSentence";
 import { TransactionTable, type Row as TableRow } from "./TransactionTable";
 import { PurchaseList, Row, Sentence } from "./ui";
 
@@ -136,6 +137,8 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
           )}
         </Sentence>
       )}
+
+      <RecurringSentence txns={txns} />
 
       <section className="transactions" aria-labelledby="transactions-title">
         <div className="section-head">
