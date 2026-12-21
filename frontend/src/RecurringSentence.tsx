@@ -21,9 +21,9 @@ export function RecurringSentence({ txns }: { txns: Transaction[] }) {
                   <tr>
                     <th>Merchant</th>
                     <th>Category</th>
-                    <th className="num">Amount</th>
                     <th>Repeats</th>
                     <th>Next expected</th>
+                    <th className="num">Amount</th>
                     <th className="num">Per month</th>
                   </tr>
                 </thead>
@@ -32,9 +32,9 @@ export function RecurringSentence({ txns }: { txns: Transaction[] }) {
                     <tr key={`${r.merchantKey}|${r.typicalCents}`}>
                       <td>{r.merchant}</td>
                       <td>{r.category}</td>
-                      <td className="num">{formatCents(r.typicalCents)}</td>
                       <td>{INTERVAL_LABELS[r.interval]}</td>
                       <td>{shortDate(r.nextDate)}</td>
+                      <td className="num">{formatCents(r.typicalCents)}</td>
                       <td className="num">{formatCents(r.monthlyCents)}</td>
                     </tr>
                   ))}
