@@ -149,7 +149,9 @@ button.row-line { display: grid; grid-template-columns: 8.5em 1fr 4em 8.5em; gap
 .table-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--bg); color: var(--muted); font-weight: 500; }
 .table-wrap select { height: 36px; max-width: 190px; border-color: var(--border); }
 th button.sort { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font-weight: 500; }
-.recurring button { min-height: 36px; padding: 0 12px; }
+.recurring td:last-child { width: 40px; padding-block: 0; }
+button.remove { display: grid; place-items: center; width: 36px; height: 36px; color: var(--muted); }
+button.remove:hover { color: var(--accent); }
 button.repeat { display: grid; place-items: center; width: 36px; height: 36px; color: var(--muted); opacity: 0.45; }
 button.repeat:hover, button.repeat[aria-pressed="true"] { color: var(--accent); opacity: 1; }
 .sort-arrow { font-size: 12px; opacity: 0.5; }

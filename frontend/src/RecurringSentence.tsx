@@ -2,7 +2,7 @@ import { formatCents } from "./analytics";
 import type { Interval, RecurringSetting } from "./api";
 import { shortDate, wholeDollars } from "./periods";
 import { INTERVAL_LABELS, totalMonthly, type Recurring } from "./recurring";
-import { Sentence } from "./ui";
+import { Icon, Sentence } from "./ui";
 
 /** What subscriptions and other repeating charges cost a month, from the last 13 months imported,
  *  whatever dates the page shows. Opens the list, where each one can be corrected. */
@@ -49,8 +49,8 @@ export function RecurringSentence({ items, dismissed, onChange, onRestore }: {
                   <td className="num">{formatCents(r.typicalCents)}</td>
                   <td className="num">{formatCents(r.monthlyCents)}</td>
                   <td className="num">
-                    <button type="button" className="secondary" title="Not recurring: take it off this list" aria-label={`Remove ${r.merchant} from recurring charges`} onClick={() => onChange(r, null)}>
-                      Remove
+                    <button type="button" className="plain remove" title="Remove: not recurring" aria-label={`Remove ${r.merchant} from recurring charges`} onClick={() => onChange(r, null)}>
+                      <Icon name="close" size={18} />
                     </button>
                   </td>
                 </tr>
