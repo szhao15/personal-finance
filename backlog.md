@@ -22,7 +22,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 
 - **Order:** rows are listed in the order to build them. The next story is the first one marked To do whose dependencies are all Done.
 - **Status:** To do, In progress, or Done. Only one story is In progress at a time.
-- **New stories:** take the next unused number (next: FIN-44) and go in the table for their priority.
+- **New stories:** take the next unused number (next: FIN-45) and go in the table for their priority.
 
 ## Already built
 
@@ -50,7 +50,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3, FIN-41 | To do |
 | FIN-7 | Budgeting | Income vs. expenses chart | Cash flow per month. | P1 | FIN-3 | To do |
 | FIN-8 | Budgeting | Search transactions and filter by amount | Text search and a minimum and maximum amount. | P1 | | To do |
-| FIN-42 | UX | Identify consistent UX and design for personal finance application | P0 | To do |
+| FIN-44 | Platform | Consistent UX and design | Choose one design direction from three mockups (`design/mockups/`), then define the layout, charts, wording and motion every section follows. | P0 | | In progress |
 | FIN-11 | Platform | Automated checks in CI | GitHub Actions runs lint, tests and dependency and security scans on every push. | P1 | | To do |
 
 ## Enhancements: next (P2)
