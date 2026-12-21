@@ -22,7 +22,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 
 - **Order:** rows are listed in the order to build them. The next story is the first one marked To do whose dependencies are all Done.
 - **Status:** To do, In progress, or Done. Only one story is In progress at a time.
-- **New stories:** take the next unused number (next: FIN-44) and go in the table for their priority.
+- **New stories:** take the next unused number (next: FIN-45) and go in the table for their priority.
 
 ## Already built
 
@@ -30,7 +30,8 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 - **Budgeting:** accounts, and one transaction list with sorting and filters for account, date range and category
 - **Budgeting:** categories and subcategories, rules, and learning from manual category changes
 - **Budgeting:** card payments marked as transfers
-- **Budgeting:** charts for spending by category, top merchants, spending over time and month-to-date pace
+- **Budgeting:** an Overview of the month against your usual spending, and a Spending page with a category pie, any date range, top merchants and month-by-month totals
+- **Platform:** one design for every section: side tabs, plain sentences, light and dark themes, and a phone layout (FIN-44)
 - **Platform:** separate dev (fake data) and prod (real data) copies
 
 ## MVP
@@ -42,7 +43,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-3 | Budgeting | Track monthly income | A section for income by month, taken from bank deposits or entered by hand. | P0 | FIN-1 | To do |
 | FIN-4 | Budgeting | Detect recurring transactions | Find charges from the same merchant at a similar amount and regular interval. List subscriptions with the total monthly cost. | P0 | | To do |
 | FIN-40 | Budgeting | Show recurring transactions in budgets | In each budget, show the recurring transactions that count against it and how much of the budget they take up. | P0 | FIN-4, FIN-5 | To do |
-| FIN-41 | Budgeting | Mark budgets as needs | Flag a budget as a need, with a monthly total of all needs. | P0 | FIN-5 | To do |
+| FIN-41 | Budgeting | Mark different spending categories as needs (default: housing, groceries, utlities, transportation, health & insurance) | The user has the abillity to select different categories as a need, with a monthly total of all needs that can be used for an emergency fund calculator | P0 | | To do |
 | FIN-19 | Portfolio | Import investment holdings | CSV import from brokerages (Fidelity, Vanguard, Schwab) for 401k, Roth IRA, Traditional IRA, HSA, taxable and cash accounts: ticker, shares, cost basis and value. | P0 | | To do |
 | FIN-20 | Portfolio | Portfolio views | Total value, asset allocation (by account and combined) and breakdown by tax treatment. | P0 | FIN-19 | To do |
 | FIN-15 | Budgeting | Emergency fund calculator | Monthly needs times 3, 6 or 9 months, or a number of months I choose. Show how much of that target is already saved. | P1 | FIN-41 | To do |
@@ -50,14 +51,14 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3, FIN-41 | To do |
 | FIN-7 | Budgeting | Income vs. expenses chart | Cash flow per month. | P1 | FIN-3 | To do |
 | FIN-8 | Budgeting | Search transactions and filter by amount | Text search and a minimum and maximum amount. | P1 | | To do |
-| FIN-42 | UX | Identify consistent UX and design for personal finance application | P0 | To do |
+| FIN-44 | Platform | Consistent UX and design | Based on the Statement mockup (`design/mockups/a-statement.html`): icon and word tabs, a category pie, a date picker, and budgets inside Spending instead of their own tab. New sections reuse the pieces in `frontend/src/ui.tsx` and `Charts.tsx`. | P0 | | Done |
 | FIN-11 | Platform | Automated checks in CI | GitHub Actions runs lint, tests and dependency and security scans on every push. | P1 | | To do |
 
 ## Enhancements: next (P2)
 
 | ID | Epic | Title | Description | Priority | Depends on | Status |
 |---|---|---|---|---|---|---|
-| FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. | P0 | | To do |
+| FIN-5 | Budgeting | Monthly budgets | Set a budget per category and show budget vs. actual with progress bars and overspending warnings. Part of the Spending page, not a separate tab (FIN-44). For a custom date range, add up whole months, share part months out by day, and count bills such as rent in full if they fall due in the range. | P0 | | To do |
 | FIN-9 | Platform | Export and back up data | Download everything as CSV or JSON, and make encrypted backups. | P1 | | To do |
 | FIN-10 | Platform | Delete all data | One action that permanently removes everything, with a confirmation. | P1 | | To do |
 | FIN-12 | Budgeting | Notes and tags | Add notes and tags to a transaction. | P2 | | To do |
