@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { isSpending, totalSpent } from "./analytics";
-import type { Transaction } from "./api";
+import type { Category, Transaction } from "./api";
 import { MonthBars, PaceChart } from "./Charts";
+import { NeedsSentence } from "./NeedsSentence";
 import { biggestChange, categoryRows, incomeAndSpending, monthName, monthlySpent, pace, usualSpent, versusUsual, wholeDollars, within, type Key, type Period } from "./periods";
 import { PurchaseList, Sentence } from "./ui";
 
 /** Am I OK this month, and what's behind it? */
-export function Overview({ txns, period, first, keyOf }: { txns: Transaction[]; period: Period; first: string; keyOf: Key }) {
+export function Overview({ txns, period, first, keyOf, categories }: { txns: Transaction[]; period: Period; first: string; keyOf: Key; categories: Category[] }) {
   const month = monthName(period.month!);
   const { spent, income, hasIncome } = useMemo(() => incomeAndSpending(txns, period), [txns, period]);
   const usual = useMemo(() => usualSpent(txns, period, first), [txns, period, first]);
@@ -52,6 +53,7 @@ export function Overview({ txns, period, first, keyOf }: { txns: Transaction[]; 
           {period.partial ? " so far" : ""}.
         </p>
       )}
+      <NeedsSentence txns={txns} categories={categories} />
       <Sentence
         key={period.start}
         panels={{ months: () => <div className="evidence one"><MonthBars months={monthlySpent(txns, period, first)} selected={period.month} /></div> }}

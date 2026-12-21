@@ -31,8 +31,9 @@ export type Transaction = {
   merchant_key: string;
 };
 export type Rule = { id: number; match_text: string; category: string };
-/** parent is null for a top-level category, or the parent's name for a subcategory. */
-export type Category = { id: number; name: string; parent: string | null };
+/** parent is null for a top-level category, or the parent's name for a subcategory.
+ *  is_need is the category's own flag; a subcategory of a need also counts as one (see needs.ts). */
+export type Category = { id: number; name: string; parent: string | null; is_need: boolean };
 export type TransactionFilter ={ start: string | null; end: string | null; accountIds: number[] };
 
 function transactionQuery({ start, end, accountIds }: TransactionFilter) {
@@ -78,6 +79,7 @@ export const api = {
   categories: () => request<Category[]>("/categories"),
   createCategory: (name: string, parent: string | null) => request<Category>("/categories", post({ name, parent })),
   renameCategory: (id: number, name: string) => request<Category>(`/categories/${id}`, send("PATCH", { name })),
+  setCategoryNeed: (id: number, is_need: boolean) => request<Category>(`/categories/${id}`, send("PATCH", { is_need })),
   deleteCategory: (id: number) => request<{ ok: boolean; moved: number }>(`/categories/${id}`, { method: "DELETE" }),
   setCategory: (transactionId: number, category: string | null, applyToMerchant = false) =>
     request<{ category: string | null; updated: number }>(

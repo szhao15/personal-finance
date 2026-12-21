@@ -41,6 +41,7 @@ Back up prod data: `./prod exec db pg_dump -U finance finance > ~/finance-backup
 3. Check the preview, then confirm. Only new transactions are saved; the file itself is not kept.
 4. **Overview** compares the latest month with your usual spending: the average of up to three earlier months, by the same day. **Spending** breaks any month or date range down by category and lists charges that repeat, such as subscriptions. Card payments count as transfers, not spending.
 5. Fix any wrong or missing category in the transactions table on **Spending**; future imports from that merchant will follow your choice.
+6. Under **Import and settings**, mark the categories you need to live on. **Overview** shows what they cost in a usual month.
 
 ## Tests
 

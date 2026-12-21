@@ -135,3 +135,19 @@ def test_refund_takes_category_of_purchase_in_same_file():
 def test_refund_prefers_earlier_history_over_this_file():
     rows = [make_row("EXAMPLE OUTFITTERS", "-60.00", bank_category="Shopping"), make_row("EXAMPLE OUTFITTERS", "25.00")]
     assert categorize_rows([], {"EXAMPLE OUTFITTERS": "Clothing"}, rows) == ["Clothing", "Clothing"]
+
+
+def test_rent_and_utilities_are_built_in():
+    # Bilt CSVs have no category column, so rent and utility payments rely on the built-in list.
+    assert built_in_category(merchant_key("Bilt Rent Placeholder Apts")) == "Housing"
+    assert built_in_category("SAMPLE APARTMENTS") == "Housing"
+    assert built_in_category("FAKE MORTGAGE SERVICING") == "Housing"
+    assert built_in_category(merchant_key("Demo City Electric")) == "Bills & Utilities"
+    assert built_in_category(merchant_key("Sample Water Utility")) == "Bills & Utilities"
+    assert built_in_category("PACIFIC GAS & ELECTRIC") == "Bills & Utilities"
+
+
+def test_rent_keywords_leave_other_categories_alone():
+    assert built_in_category(merchant_key("ENTERPRISE RENT-A-CAR")) == "Travel"
+    assert built_in_category("PHO HOA") is None
+    assert built_in_category("SHELL OIL") == "Gas"

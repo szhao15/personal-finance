@@ -152,7 +152,7 @@ export default function App() {
         )}
 
         {tab === "settings" ? (
-          <Settings accounts={accounts} categories={categories} imports={imports} rules={rules} run={run} reload={reload} setStatus={setStatus} />
+          <Settings txns={all ?? []} accounts={accounts} categories={categories} imports={imports} rules={rules} run={run} reload={reload} setStatus={setStatus} />
         ) : period && span ? (
           <>
             <PeriodBar
@@ -166,7 +166,7 @@ export default function App() {
             />
             <div className="page" key={`${tab}${period.start}${period.end}`}>
               {tab === "overview" ? (
-                <Overview txns={filtered} period={period} first={first} keyOf={keyOf} />
+                <Overview txns={filtered} period={period} first={first} keyOf={keyOf} categories={categories} />
               ) : (
                 <Spending
                   txns={filtered}
