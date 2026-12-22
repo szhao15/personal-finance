@@ -73,3 +73,14 @@ class RecurringSetting(Base):
     merchant_key: Mapped[str]
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # typical charge, positive
     interval: Mapped[str | None]  # weekly, monthly, quarterly or yearly; None = not recurring
+
+
+class EmergencyFund(Base):
+    """The user's emergency fund settings: a single row, id 1, created on first save."""
+
+    __tablename__ = "emergency_fund"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    months: Mapped[int]  # how many months of needs to cover
+    monthly_needs: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # None = use average spending on needs
+    saved: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # typed by the user; None = not entered yet
+    saved_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))  # when `saved` last changed

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, aliased
 from . import statements
 from .categorize import categorize_rows
 from .db import get_session
-from .models import Account, Category, Import, RecurringSetting, Rule, Transaction
+from .models import Account, Category, EmergencyFund, Import, RecurringSetting, Rule, Transaction
 from .needs import is_default_need
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -50,6 +50,12 @@ class RecurringIn(BaseModel):
     merchant_key: str = Field(min_length=1)
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)  # typical charge, positive
     interval: Literal["weekly", "monthly", "quarterly", "yearly"] | None  # None = not recurring
+
+
+class EmergencyFundIn(BaseModel):
+    months: int = Field(ge=1, le=120)
+    monthly_needs: Decimal | None = Field(gt=0, max_digits=12, decimal_places=2)  # None = use the average
+    saved: Decimal | None = Field(ge=0, max_digits=12, decimal_places=2)  # None = not entered
 
 
 def get_account(db: Session, account_id: int) -> Account:
@@ -433,5 +439,37 @@ def clear_recurring(setting_id: int, db: Session = Depends(get_session)):
     if setting is None:
         raise HTTPException(404, "Setting not found")
     db.delete(setting)
+    db.commit()
+    return {"ok": True}
+
+
+EMERGENCY_FUND_ID = 1
+DEFAULT_EMERGENCY_MONTHS = 6
+
+
+@app.get("/emergency-fund")
+def get_emergency_fund(db: Session = Depends(get_session)):
+    fund = db.get(EmergencyFund, EMERGENCY_FUND_ID) or EmergencyFund(months=DEFAULT_EMERGENCY_MONTHS)
+    return {
+        "months": fund.months,
+        "monthly_needs": None if fund.monthly_needs is None else str(fund.monthly_needs),
+        "saved": None if fund.saved is None else str(fund.saved),
+        "saved_at": fund.saved_at.isoformat() if fund.saved_at else None,
+    }
+
+
+@app.put("/emergency-fund")
+def set_emergency_fund(body: EmergencyFundIn, db: Session = Depends(get_session)):
+    """Save the settings. saved_at moves only when the saved amount changes, so changing the
+    months doesn't make an old amount look current."""
+    fund = db.get(EmergencyFund, EMERGENCY_FUND_ID)
+    if fund is None:
+        fund = EmergencyFund(id=EMERGENCY_FUND_ID)
+        db.add(fund)
+    if body.saved != fund.saved:
+        fund.saved_at = None if body.saved is None else dt.datetime.now(dt.UTC)
+    fund.months = body.months
+    fund.monthly_needs = body.monthly_needs
+    fund.saved = body.saved
     db.commit()
     return {"ok": True}
