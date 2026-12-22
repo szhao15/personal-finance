@@ -5,18 +5,18 @@ description: Pick up the next piece of work from backlog.md. Use when nothing is
 
 # Next story
 
-[backlog.md](../../../backlog.md) is the source of truth for what to build.
+[backlog.md](../../../backlog.md) is the source of truth for what to build. It lists only work that is left and has no status column: a story with an unmerged `feature/fin-<n>-…` branch is in progress, and one that is no longer listed is done.
 
 ## Pick up work
 
 1. Read `backlog.md`.
-2. If a story is **In progress**, resume it. Check the code and `git status` to see how far it got.
-3. Otherwise take the first **To do** story, top to bottom, whose "Depends on" stories are all **Done**.
+2. Look for stories already in progress: `git fetch origin`, then `git branch -a --no-merged origin/develop` and `git worktree list`. Resume one unless another session is working on it. Check its commits and `git status` to see how far it got.
+3. Otherwise take the first story, top to bottom, that has no unmerged branch and whose "Depends on" stories are no longer in the backlog.
 4. Tell the user which story it is (ID, title, priority) and how you read it. If the description leaves a choice that changes what you would build, ask before building.
-5. Set its status to **In progress**, then create its branch and implement it within the rules in `requirements.md` (see "Branches and commits" below).
-6. Verify it with tests, using fake dev data only, then record it working with the `demo-story` skill and send the recording. Set **Done** only when it works; if something could not be checked, leave it In progress and say why.
-7. Add a line to "Already built" for what now exists.
-8. Bring the branch up to date with `develop`, resolve any conflicts, and open the PR (see "Before the PR").
+5. Create its branch and push it, which marks the story as in progress, then implement it within the rules in `requirements.md` (see "Branches and commits" below).
+6. Verify it with tests, using fake dev data only, then record it working with the `demo-story` skill and send the recording. If something could not be checked, say what and why.
+7. Bring the branch up to date with `develop`, resolve any conflicts, and open the PR (see "Before the PR").
+8. Review it with the user through the `review-story` skill, which removes the story from the backlog once they approve. Do not remove it yourself before that.
 
 One story at a time per session. A direct request from the user comes before the backlog.
 

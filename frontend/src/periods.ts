@@ -70,12 +70,12 @@ export function presetDates(preset: Exclude<Preset, "custom">, span: Span) {
 export const within = (txns: Transaction[], p: { start: string; end: string }) =>
   txns.filter((t) => t.date >= p.start && t.date <= p.end);
 
-/** Earlier months to compare with: up to three. The first imported month only counts if it was
+/** Earlier months to compare with, newest first: up to three unless told otherwise. The first imported month only counts if it was
  *  imported from its first week, so a half-imported month doesn't make "usual" look low. */
-export function usualMonths(month: string, first: string): string[] {
+export function usualMonths(month: string, first: string, limit = USUAL_MONTHS): string[] {
   const earliest = dayOf(first) <= 7 ? first.slice(0, 7) : nextMonth(first.slice(0, 7));
   const months: string[] = [];
-  for (let m = prevMonth(month); m >= earliest && months.length < USUAL_MONTHS; m = prevMonth(m)) months.push(m);
+  for (let m = prevMonth(month); m >= earliest && months.length < limit; m = prevMonth(m)) months.push(m);
   return months;
 }
 

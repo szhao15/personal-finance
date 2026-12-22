@@ -10,6 +10,8 @@ const ICONS = {
   settings: <path d="M12 4v10M8 10.5l4 4 4-4M4 16v4h16v-4" />,
   back: <path d="M14 6l-6 6 6 6" />,
   forward: <path d="M10 6l6 6-6 6" />,
+  repeat: <path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4" />,
+  close: <path d="M7 7l10 10M17 7L7 17" />,
   down: <path d="M7 10l5 5 5-5" />,
 };
 export type IconName = keyof typeof ICONS;

@@ -1,13 +1,15 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { UNCATEGORIZED } from "./analytics";
-import { ACCOUNT_TYPES, api, type Account, type AccountType, type Category, type ImportRecord, type Preview, type Rule } from "./api";
+import { ACCOUNT_TYPES, api, type Account, type AccountType, type Category, type ImportRecord, type Preview, type Rule, type Transaction } from "./api";
 import { CategoryManager } from "./CategoryManager";
+import { NeedsSentence } from "./NeedsSentence";
 import { TransactionTable } from "./TransactionTable";
 
 export type Status = { kind: "error" | "info"; text: string } | null;
 
 /** Everything that brings data in or sorts it: statements, accounts, categories and rules. */
-export function Settings({ accounts, categories, imports, rules, run, reload, setStatus }: {
+export function Settings({ txns, accounts, categories, imports, rules, run, reload, setStatus }: {
+  txns: Transaction[];
   accounts: Account[];
   categories: Category[];
   imports: ImportRecord[];
@@ -76,6 +78,12 @@ export function Settings({ accounts, categories, imports, rules, run, reload, se
         kind: "info",
         text: `Deleted ${c.name}. ${result.moved} transactions moved to ${c.parent ?? UNCATEGORIZED}.`,
       });
+    });
+
+  const toggleNeed = (c: Category, isNeed: boolean) =>
+    run(async () => {
+      await api.setCategoryNeed(c.id, isNeed);
+      await reload();
     });
 
   const undoImport = (imp: ImportRecord) => {
@@ -215,9 +223,10 @@ export function Settings({ accounts, categories, imports, rules, run, reload, se
         <h2>Categories</h2>
         <p className="muted">
           Add your own categories, or subcategories to be more specific (e.g. Movies inside Entertainment). A parent's totals
-          include its subcategories.
+          include its subcategories. Mark what you need to live on, such as housing, groceries and utilities, as needs.
         </p>
-        <CategoryManager categories={categories} onCreate={createCategory} onRename={renameCategory} onDelete={deleteCategory} />
+        <NeedsSentence txns={txns} categories={categories} />
+        <CategoryManager categories={categories} onCreate={createCategory} onRename={renameCategory} onDelete={deleteCategory} onToggleNeed={toggleNeed} />
       </section>
 
       <section>

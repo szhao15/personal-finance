@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { UNCATEGORIZED, formatDate, sortRows, type SortDir, type SortKey } from "./analytics";
 import { money, type Category, type Transaction } from "./api";
+import { Icon } from "./ui";
 
 export type Row = Pick<Transaction, "id" | "date" | "merchant" | "amount" | "category" | "is_transfer" | "account"> &
   Partial<Pick<Transaction, "merchant_key">>;
@@ -33,12 +34,17 @@ export function TransactionTable({
   showAccount,
   categories = [],
   onCategoryChange,
+  recurringIds,
+  onRecurringToggle,
 }: {
   rows: Row[];
   flag?: (row: Row) => string;
   showAccount?: boolean;
   categories?: Category[];
   onCategoryChange?: (row: Row, category: string | null) => void;
+  /** Transactions that count as recurring. Only shown with onRecurringToggle. */
+  recurringIds?: Set<number>;
+  onRecurringToggle?: (row: Row) => void;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: "date", dir: "desc" });
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.dir), [rows, sort]);
@@ -47,6 +53,23 @@ export function TransactionTable({
     if (r.is_transfer) return <span className="muted">Transfer</span>;
     if (onCategoryChange) return <CategorySelect row={r} categories={categories} onChange={onCategoryChange} />;
     return r.category ?? UNCATEGORIZED;
+  };
+
+  const repeatButton = (r: Row) => {
+    if (r.is_transfer || Number(r.amount) >= 0) return null;
+    const on = recurringIds?.has(r.id) ?? false;
+    return (
+      <button
+        type="button"
+        className="plain repeat"
+        aria-pressed={on}
+        aria-label={`${r.merchant} on ${formatDate(r.date)} is recurring`}
+        title={on ? "Recurring. Click if it isn’t." : "Mark as recurring"}
+        onClick={() => onRecurringToggle?.(r)}
+      >
+        <Icon name="repeat" size={18} />
+      </button>
+    );
   };
 
   // Click a heading to sort by it; click again to reverse. Dates start newest first,
@@ -75,6 +98,7 @@ export function TransactionTable({
             {header("merchant", "Description")}
             {showAccount && header("account", "Account")}
             {header("category", "Category")}
+            {onRecurringToggle && <th>Repeats</th>}
             {header("amount", "Amount", "num")}
             {flag && <th>Status</th>}
           </tr>
@@ -86,6 +110,7 @@ export function TransactionTable({
               <td>{r.merchant}</td>
               {showAccount && <td>{r.account}</td>}
               <td>{categoryCell(r)}</td>
+              {onRecurringToggle && <td>{repeatButton(r)}</td>}
               <td className={`num ${Number(r.amount) > 0 ? "credit" : ""}`}>{money(r.amount)}</td>
               {flag && <td>{flag(r)}</td>}
             </tr>

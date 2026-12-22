@@ -31,13 +31,22 @@ BUILT_IN = {
         "JETBLUE", "SPIRIT AIRL", "FRONTIER AIR", "AIRBNB", "MARRIOTT", "HILTON", "HYATT", "EXPEDIA",
         "HOTELS COM", "AMTRAK", "HERTZ", "ENTERPRISE RENT", "AVIS", "PARKING", "METRO TRANSIT",
     ],
+    # Rent and mortgage, e.g. paid through Bilt (whose CSVs have no category). No bare "RENT":
+    # it would also match car rentals. After Travel, so Travel's matches are unchanged.
+    "Housing": [
+        "BILT RENT", "RENT PAYMENT", "MORTGAGE", "APTS", "APARTMENTS", "PROPERTY MANAGEMENT",
+        "HOA DUES", "HOMEOWNERS ASSOC",  # not bare HOA: "PHO HOA" is a restaurant
+    ],
     "Shopping": ["AMAZON", "AMZN", "TARGET", "WALMART", "COSTCO", "BEST BUY", "IKEA", "ETSY", "EBAY", "APPLE STORE", "NORDSTROM", "MACY", "UNIQLO", "REI"],
     "Entertainment": [
         "NETFLIX", "SPOTIFY", "HULU", "DISNEY PLUS", "DISNEYPLUS", "HBO", "MAX COM", "YOUTUBE",
         "AMC", "REGAL", "CINEMA", "THEATER", "THEATRE", "FILM SOCIETY", "TICKETMASTER", "STEAM",
         "PLAYSTATION", "XBOX", "NINTENDO",
     ],
-    "Bills & Utilities": ["VERIZON", "AT&T", "T MOBILE", "COMCAST", "XFINITY", "SPECTRUM", "XCEL ENERGY", "ELECTRIC", "WATER", "INTERNET"],
+    "Bills & Utilities": [
+        "VERIZON", "AT&T", "T MOBILE", "COMCAST", "XFINITY", "SPECTRUM", "XCEL ENERGY", "ELECTRIC", "WATER", "INTERNET",
+        "UTILITY", "UTILITIES", "GAS & ELECTRIC", "SEWER",
+    ],
     "Health & Wellness": [
         "LA FITNESS", "PLANET FITNESS", "LIFE TIME", "LIFETIME FITNESS", "ANYTIME FITNESS", "EQUINOX",
         "ORANGETHEORY", "CVS", "WALGREENS", "PHARMACY", "DENTAL", "CLINIC", "GYM",

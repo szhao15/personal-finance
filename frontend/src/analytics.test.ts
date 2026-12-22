@@ -35,7 +35,7 @@ const tx = (
   account_type,
   merchant_key: merchant,
 });
-const cat = (name: string, parent: string | null = null) => ({ id: id++, name, parent });
+const cat = (name: string, parent: string | null = null) => ({ id: id++, name, parent, is_need: false });
 
 const sample = [
   tx("2026-10-02", "-0.10", "Food"),

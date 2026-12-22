@@ -1,5 +1,6 @@
 import datetime as dt
 import hashlib
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
@@ -11,7 +12,8 @@ from sqlalchemy.orm import Session, aliased
 from . import statements
 from .categorize import categorize_rows
 from .db import get_session
-from .models import Account, Category, Import, Rule, Transaction
+from .models import Account, Category, Import, RecurringSetting, Rule, Transaction
+from .needs import is_default_need
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
@@ -39,8 +41,15 @@ class NewCategory(BaseModel):
     parent: str | None = None  # parent category name, for a subcategory
 
 
-class RenameCategory(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
+class UpdateCategory(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)  # rename
+    is_need: bool | None = None  # mark or unmark as a need
+
+
+class RecurringIn(BaseModel):
+    merchant_key: str = Field(min_length=1)
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)  # typical charge, positive
+    interval: Literal["weekly", "monthly", "quarterly", "yearly"] | None  # None = not recurring
 
 
 def get_account(db: Session, account_id: int) -> Account:
@@ -53,7 +62,7 @@ def get_account(db: Session, account_id: int) -> Account:
 def get_or_create_category(db: Session, name: str) -> Category:
     category = db.scalar(select(Category).where(Category.name == name))
     if category is None:
-        category = Category(name=name)
+        category = Category(name=name, is_need=is_default_need(name))
         db.add(category)
         db.flush()
     return category
@@ -308,14 +317,18 @@ def ensure_name_free(db: Session, name: str, except_id: int | None = None) -> No
 
 @app.get("/categories")
 def list_categories(db: Session = Depends(get_session)):
-    """All categories with their parent's name (null for top-level), parents first."""
+    """All categories with their parent's name (null for top-level), parents first.
+    is_need is the category's own flag; a subcategory of a need also counts as one."""
     parent = aliased(Category)
     query = (
-        select(Category.id, Category.name, parent.name)
+        select(Category.id, Category.name, parent.name, Category.is_need)
         .outerjoin(parent, Category.parent_id == parent.id)
         .order_by(func.coalesce(parent.name, Category.name), Category.parent_id.is_not(None), Category.name)
     )
-    return [{"id": i, "name": name, "parent": parent_name} for i, name, parent_name in db.execute(query)]
+    return [
+        {"id": i, "name": name, "parent": parent_name, "is_need": is_need}
+        for i, name, parent_name, is_need in db.execute(query)
+    ]
 
 
 @app.post("/categories", status_code=201)
@@ -330,21 +343,25 @@ def create_category(body: NewCategory, db: Session = Depends(get_session)):
         if parent.parent_id is not None:
             raise HTTPException(400, "Subcategories can't have their own subcategories")
         parent_id = parent.id
-    category = Category(name=name, parent_id=parent_id)
+    category = Category(name=name, parent_id=parent_id, is_need=is_default_need(name))
     db.add(category)
     db.commit()
-    return {"id": category.id, "name": category.name, "parent": body.parent or None}
+    return {"id": category.id, "name": category.name, "parent": body.parent or None, "is_need": category.is_need}
 
 
 @app.patch("/categories/{category_id}")
-def rename_category(category_id: int, body: RenameCategory, db: Session = Depends(get_session)):
-    """Rename a category. Transactions and rules point at it by id, so they follow automatically."""
+def update_category(category_id: int, body: UpdateCategory, db: Session = Depends(get_session)):
+    """Rename a category and/or mark it as a need. Transactions and rules point at it by id, so they
+    follow a rename automatically. Renaming keeps the need flag as the user left it."""
     category = category_or_404(db, category_id)
-    name = body.name.strip()
-    ensure_name_free(db, name, except_id=category.id)
-    category.name = name
+    if body.name is not None:
+        name = body.name.strip()
+        ensure_name_free(db, name, except_id=category.id)
+        category.name = name
+    if body.is_need is not None:
+        category.is_need = body.is_need
     db.commit()
-    return {"id": category.id, "name": category.name}
+    return {"id": category.id, "name": category.name, "is_need": category.is_need}
 
 
 @app.delete("/categories/{category_id}")
@@ -390,3 +407,31 @@ def create_rule(body: RuleIn, db: Session = Depends(get_session)):
     )
     db.commit()
     return {"id": rule.id, "match_text": rule.match_text, "category": category.name}
+
+
+@app.get("/recurring")
+def list_recurring_settings(db: Session = Depends(get_session)):
+    return [
+        {"id": r.id, "merchant_key": r.merchant_key, "amount": str(r.amount), "interval": r.interval}
+        for r in db.scalars(select(RecurringSetting).order_by(RecurringSetting.id))
+    ]
+
+
+@app.put("/recurring")
+def set_recurring(body: RecurringIn, db: Session = Depends(get_session)):
+    """Mark a merchant's charges of about this amount as recurring, or as not recurring."""
+    stmt = insert(RecurringSetting).values(**body.model_dump())
+    db.execute(stmt.on_conflict_do_update(index_elements=["merchant_key", "amount"], set_={"interval": body.interval}))
+    db.commit()
+    return {"ok": True}
+
+
+@app.delete("/recurring/{setting_id}")
+def clear_recurring(setting_id: int, db: Session = Depends(get_session)):
+    """Forget the user's choice and go back to what the app detects."""
+    setting = db.get(RecurringSetting, setting_id)
+    if setting is None:
+        raise HTTPException(404, "Setting not found")
+    db.delete(setting)
+    db.commit()
+    return {"ok": True}
