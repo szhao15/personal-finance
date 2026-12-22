@@ -115,6 +115,7 @@ button.row-line { display: grid; grid-template-columns: 8.5em 1fr 4em 8.5em; gap
 
 .fund { display: grid; gap: 16px; max-width: 460px; padding: 20px 0 28px; }
 .fund fieldset { margin: 0; padding: 0; border: 0; }
+.fund legend { padding: 0; }
 .fund .row { margin: 6px 0 0; }
 .fund input { width: 9em; }
 .fund input.months { width: 5em; }
