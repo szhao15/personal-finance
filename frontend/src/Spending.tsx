@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { UNCATEGORIZED, categoryOf, cents, filterByCategories, isSpending, spendBy, totalSpent, type Parents } from "./analytics";
 import type { Category, Interval, RecurringSetting, Transaction } from "./api";
 import { MonthBars, OTHER, Pie, categoryColor, percent } from "./Charts";
 import { categoryRows, monthName, monthlySpent, periodLabel, usualSpent, versusUsual, wholeDollars, within, type Key, type Period } from "./periods";
 import { INTERVAL_LABELS, detectRecurring, guessInterval, notRecurring, type Recurring } from "./recurring";
 import { RecurringSentence } from "./RecurringSentence";
+import { NO_FILTERS, isFiltering, limitProblem, parseLimit, searchTransactions, type TableFilters } from "./search";
 import { TransactionTable, type Row as TableRow } from "./TransactionTable";
 import { PurchaseList, Row, Sentence } from "./ui";
 
 /** Where the money went, by category, for a month or any dates. */
-export function Spending({ txns, period, first, keyOf, colored, categories, parents, onCategoryChange, recurringSettings, onRecurring, onRecurringClear }: {
+export function Spending({ txns, period, first, keyOf, colored, categories, parents, filters, onFilters, onCategoryChange, recurringSettings, onRecurring, onRecurringClear }: {
   txns: Transaction[];
   period: Period;
   first: string;
@@ -17,6 +18,8 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
   colored: string[];
   categories: Category[];
   parents: Parents;
+  filters: TableFilters;
+  onFilters: (filters: TableFilters) => void;
   onCategoryChange: (row: TableRow, category: string | null) => void;
   recurringSettings: RecurringSetting[];
   onRecurring: (merchantKey: string, amount: string, interval: Interval | null) => void;
@@ -25,7 +28,6 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
   const [open, setOpen] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [leaveOut, setLeaveOut] = useState(false);
-  const [filter, setFilter] = useState("");
 
   const inPeriod = useMemo(() => within(txns, period), [txns, period]);
   const spent = totalSpent(inPeriod);
@@ -50,10 +52,11 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
   const shownTotal = slices.reduce((s, x) => s + x.cents, 0);
 
   const toggle = (name: string) => setOpen(open === name ? null : name);
-  const table = useMemo(
-    () => (filter === UNCATEGORIZED ? inPeriod.filter((t) => isSpending(t) && categoryOf(t) === UNCATEGORIZED) : filterByCategories(inPeriod, filter ? [filter] : [], parents)),
-    [inPeriod, filter, parents],
-  );
+  const table = useMemo(() => {
+    const { category } = filters;
+    const inCategory = category === UNCATEGORIZED ? inPeriod.filter((t) => isSpending(t) && categoryOf(t) === UNCATEGORIZED) : filterByCategories(inPeriod, category ? [category] : [], parents);
+    return searchTransactions(inCategory, filters);
+  }, [inPeriod, filters, parents]);
 
   const recurring = useMemo(() => detectRecurring(txns, recurringSettings), [txns, recurringSettings]);
   const recurringIds = useMemo(() => new Set(recurring.flatMap((r) => r.ids)), [recurring]);
@@ -177,27 +180,70 @@ export function Spending({ txns, period, first, keyOf, colored, categories, pare
       <RecurringSentence items={recurring} dismissed={dismissed} onChange={changeRecurring} onRestore={onRecurringClear} />
 
       <section className="transactions" aria-labelledby="transactions-title">
-        <div className="section-head">
-          <h2 id="transactions-title">Transactions ({table.length})</h2>
-          <label>
-            Category{" "}
-            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="">All</option>
-              <option value={UNCATEGORIZED}>{UNCATEGORIZED}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.name}>{c.parent ? `   ↳ ${c.name}` : c.name}</option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <h2 id="transactions-title">Transactions ({isFiltering(filters) ? `${table.length} of ${inPeriod.length}` : table.length})</h2>
+        <FilterBar filters={filters} onChange={onFilters} categories={categories} />
         <p className="muted small">Change a category to fix it. Future imports from the same merchant will follow your choice. Use the repeat icon to mark a charge as recurring, or not.</p>
         <p className="small" role="status">{recurringNote}</p>
         {table.length === 0 ? (
-          <p className="muted">No transactions match.</p>
+          <p className="muted" role="status">
+            {inPeriod.length > 0 ? "No transactions match in these dates. Try other filters, or choose more dates at the top of the page." : "No transactions in these dates."}
+          </p>
         ) : (
           <TransactionTable rows={table} showAccount categories={categories} onCategoryChange={onCategoryChange} recurringIds={recurringIds} onRecurringToggle={toggleRecurring} />
         )}
       </section>
+    </>
+  );
+}
+
+/** Search, category and amount limits for the transactions table. */
+function FilterBar({ filters, onChange, categories }: { filters: TableFilters; onChange: (filters: TableFilters) => void; categories: Category[] }) {
+  const search = useRef<HTMLInputElement>(null);
+  const problemId = useId();
+  const problem = limitProblem(filters);
+  const set = (change: Partial<TableFilters>) => onChange({ ...filters, ...change });
+  const clear = () => {
+    onChange(NO_FILTERS);
+    search.current?.focus(); // the button is about to disappear
+  };
+  const limit = (key: "min" | "max", label: string) => (
+    <label>
+      {label}
+      <input
+        className="limit"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="$"
+        value={filters[key]}
+        onChange={(e) => set({ [key]: e.target.value })}
+        // When the two limits conflict, both are part of the problem.
+        aria-invalid={problem !== null && (parseLimit(filters[key]) === undefined || (parseLimit(filters.min) !== undefined && parseLimit(filters.max) !== undefined))}
+        aria-describedby={problem ? problemId : undefined}
+      />
+    </label>
+  );
+  return (
+    <>
+      <div className="filters" role="search" aria-label="Transactions">
+        <label className="wide">
+          Search descriptions
+          <input ref={search} type="search" autoComplete="off" value={filters.text} onChange={(e) => set({ text: e.target.value })} />
+        </label>
+        <label>
+          Category
+          <select value={filters.category} onChange={(e) => set({ category: e.target.value })}>
+            <option value="">All</option>
+            <option value={UNCATEGORIZED}>{UNCATEGORIZED}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.name}>{c.parent ? `   ↳ ${c.name}` : c.name}</option>
+            ))}
+          </select>
+        </label>
+        {limit("min", "Minimum amount")}
+        {limit("max", "Maximum amount")}
+        {isFiltering(filters) && <button type="button" className="plain link" onClick={clear}>Clear filters</button>}
+      </div>
+      <p id={problemId} className="error small" role="status">{problem}</p>
     </>
   );
 }

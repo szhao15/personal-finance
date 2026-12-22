@@ -27,7 +27,7 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 ## Already built
 
 - **Budgeting:** CSV import for Chase, Citi and Bilt credit cards and SoFi checking and savings, with preview, duplicate detection, import history and undo
-- **Budgeting:** accounts, and one transaction list with sorting and filters for account, date range and category
+- **Budgeting:** accounts, and one transaction list with sorting and filters for account, date range, category, description text and minimum and maximum amount
 - **Budgeting:** categories and subcategories, rules, and learning from manual category changes
 - **Budgeting:** card payments marked as transfers, and SoFi transfers recognized from their wording
 - **Budgeting:** bank deposits kept out of spending, with a line on the Overview comparing them with spending
@@ -52,7 +52,6 @@ The one place for features and ideas. [requirements.md](requirements.md) holds o
 | FIN-42 | Portfolio | Coast FIRE calculator | Set a coast FIRE goal (ages, retirement spending, withdrawal rate and expected return, all editable), choose which investment accounts count, and show how close I am. | P1 | FIN-19 |
 | FIN-6 | Budgeting | Savings rate and needs vs. wants | Show needs, wants and savings as shares of income. | P1 | FIN-3 |
 | FIN-7 | Budgeting | Income vs. expenses chart | Cash flow per month. | P1 | FIN-3 |
-| FIN-8 | Budgeting | Search transactions and filter by amount | Text search and a minimum and maximum amount. | P1 | |
 | FIN-11 | Platform | Automated checks in CI | GitHub Actions runs lint, tests and dependency and security scans on every push. | P1 | |
 
 ## Enhancements: next (P2)

@@ -5,6 +5,7 @@ import { Overview } from "./Overview";
 import { PeriodBar } from "./PeriodBar";
 import { Settings, type Status } from "./Settings";
 import { Spending } from "./Spending";
+import { NO_FILTERS, type TableFilters } from "./search";
 import { coloredCategories, monthPeriod, rangePeriod, spanOf } from "./periods";
 import type { Row as TableRow } from "./TransactionTable";
 import { Icon, type IconName } from "./ui";
@@ -41,6 +42,9 @@ export default function App() {
   const [accountIds, setAccountIds] = useState<number[]>([]);
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
   const [range, setRange] = useState<{ start: string; end: string } | null>(null);
+
+  // Kept here so a search survives a change of dates, which redraws the page below.
+  const [tableFilters, setTableFilters] = useState<TableFilters>(NO_FILTERS);
 
   const reload = useCallback(async () => {
     const everything = { start: null, end: null };
@@ -190,6 +194,8 @@ export default function App() {
                   colored={colored}
                   categories={categories}
                   parents={parents}
+                  filters={tableFilters}
+                  onFilters={setTableFilters}
                   onCategoryChange={changeCategory}
                   recurringSettings={recurringSettings}
                   onRecurring={setRecurring}
