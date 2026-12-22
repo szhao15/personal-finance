@@ -141,7 +141,12 @@ button.row-line { display: grid; grid-template-columns: 8.5em 1fr 4em 8.5em; gap
 
 /* ---------- Tables, import and settings ---------- */
 .transactions { margin-top: 52px; }
-.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin: 12px 0 8px; }
+.filters label { font-size: 14px; color: var(--muted); }
+.filters label.wide { flex: 1 1 220px; }
+.filters input, .filters select { display: block; width: 100%; margin-top: 4px; color: var(--text); font-size: 16px; }
+.filters input.limit { width: 130px; }
+.filters [aria-invalid="true"] { border-color: var(--error); }
 .table-wrap { overflow: auto; max-height: 480px; margin-top: 12px; border-block: 1px solid var(--border); }
 .table-wrap table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .table-wrap th, .table-wrap td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--border); text-align: left; }
