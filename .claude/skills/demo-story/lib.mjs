@@ -69,7 +69,7 @@ async function showLoaded({ page, say }) {
 export async function record({ url, scenario, accounts = [], data, out, name }) {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  await prepare(browser, { url, accounts, data });
+  try { await prepare(browser, { url, accounts, data }); } catch (error) { await browser.close(); throw error; }
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     recordVideo: { dir: out, size: { width: 1440, height: 900 } },
