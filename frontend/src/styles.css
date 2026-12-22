@@ -120,6 +120,9 @@ button.row-line { display: grid; grid-template-columns: 8.5em 1fr 4em 8.5em; gap
 .fund input { width: 9em; }
 .fund input.months { width: 5em; }
 .fund .field input { display: block; margin: 6px 0 4px; }
+.fund input::placeholder { color: var(--muted); opacity: 1; }
+/* The opening panel clips anything over 3px outside it. */
+.fund :focus-visible { outline-offset: 1px; }
 
 /* ---------- Charts ---------- */
 .pace { margin: 30px 0 6px; }
