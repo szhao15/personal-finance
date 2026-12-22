@@ -37,6 +37,9 @@ export type Category = { id: number; name: string; parent: string | null; is_nee
 export type Interval = "weekly" | "monthly" | "quarterly" | "yearly";
 /** The user's choice for a merchant's charges of about this (positive) amount. A null interval means not recurring. */
 export type RecurringSetting = { id: number; merchant_key: string; amount: string; interval: Interval | null };
+/** monthly_needs null = use the average spending on needs. saved null = not entered yet. */
+export type EmergencyFundInput = { months: number; monthly_needs: string | null; saved: string | null };
+export type EmergencyFundSettings = EmergencyFundInput & { saved_at: string | null };
 export type TransactionFilter ={ start: string | null; end: string | null; accountIds: number[] };
 
 function transactionQuery({ start, end, accountIds }: TransactionFilter) {
@@ -95,6 +98,8 @@ export const api = {
   setRecurring: (merchant_key: string, amount: string, interval: Interval | null) =>
     request<{ ok: boolean }>("/recurring", send("PUT", { merchant_key, amount, interval })),
   clearRecurring: (id: number) => request<{ ok: boolean }>(`/recurring/${id}`, { method: "DELETE" }),
+  emergencyFund: () => request<EmergencyFundSettings>("/emergency-fund"),
+  setEmergencyFund: (settings: EmergencyFundInput) => request<{ ok: boolean }>("/emergency-fund", send("PUT", settings)),
   deleteRule: (id: number) => request<{ ok: boolean }>(`/rules/${id}`, { method: "DELETE" }),
 };
 

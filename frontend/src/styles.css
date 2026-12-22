@@ -113,6 +113,13 @@ button.row-line { display: grid; grid-template-columns: 8.5em 1fr 4em 8.5em; gap
 .purchases tr td:first-child:not(:nth-last-child(2)) { width: 62px; color: var(--muted); white-space: nowrap; }
 .top-merchants { max-width: 440px; margin: 16px 0 8px; }
 
+.fund { display: grid; gap: 16px; max-width: 460px; padding: 20px 0 28px; }
+.fund fieldset { margin: 0; padding: 0; border: 0; }
+.fund .row { margin: 6px 0 0; }
+.fund input { width: 9em; }
+.fund input.months { width: 5em; }
+.fund .field input { display: block; margin: 6px 0 4px; }
+
 /* ---------- Charts ---------- */
 .pace { margin: 30px 0 6px; }
 .legend { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--muted); }

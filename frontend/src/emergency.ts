@@ -12,6 +12,17 @@ export function parseMonths(text: string): number | null {
   return months >= 1 && months <= MAX_MONTHS ? months : null;
 }
 
+/** A typed dollar amount such as "12,000" or "$950.50" in cents, or null if it isn't one. */
+export function parseDollars(text: string): number | null {
+  const match = /^\$?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  const cents = Number(match[1].replaceAll(",", "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents < 1_000_000_000_000 ? cents : null; // the database holds up to 9,999,999,999.99
+}
+
+/** Cents as the exact decimal string the API takes. */
+export const toAmount = (c: number) => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, "0")}`;
+
 export type EmergencyFund = {
   targetCents: number;
   /** Still to save; zero once the target is reached. */

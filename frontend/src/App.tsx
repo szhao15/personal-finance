@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { UNCATEGORIZED, parentMap, topCategoryOf } from "./analytics";
-import { api, type Account, type Category, type ImportRecord, type Interval, type RecurringSetting, type Rule, type Transaction } from "./api";
+import { api, type Account, type Category, type EmergencyFundInput, type EmergencyFundSettings, type ImportRecord, type Interval, type RecurringSetting, type Rule, type Transaction } from "./api";
+import { EmergencyFundSentence } from "./EmergencyFund";
 import { Overview } from "./Overview";
 import { PeriodBar } from "./PeriodBar";
 import { Settings, type Status } from "./Settings";
@@ -34,6 +35,7 @@ export default function App() {
   const [imports, setImports] = useState<ImportRecord[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [recurringSettings, setRecurringSettings] = useState<RecurringSetting[]>([]);
+  const [emergencyFund, setEmergencyFund] = useState<EmergencyFundSettings | null>(null);
   const [all, setAll] = useState<Transaction[] | null>(null); // null until loaded
   const [filtered, setFiltered] = useState<Transaction[]>([]); // the chosen accounts only
 
@@ -44,7 +46,7 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const everything = { start: null, end: null };
-    const [txns, chosen, accountList, categoryList, importList, ruleList, recurringList] = await Promise.all([
+    const [txns, chosen, accountList, categoryList, importList, ruleList, recurringList, fund] = await Promise.all([
       api.transactions({ ...everything, accountIds: [] }),
       accountIds.length ? api.transactions({ ...everything, accountIds }) : null,
       api.accounts(),
@@ -52,6 +54,7 @@ export default function App() {
       api.imports(),
       api.rules(),
       api.recurringSettings(),
+      api.emergencyFund(),
     ]);
     setAll(txns);
     setFiltered(chosen ?? txns);
@@ -60,6 +63,7 @@ export default function App() {
     setImports(importList);
     setRules(ruleList);
     setRecurringSettings(recurringList);
+    setEmergencyFund(fund);
   }, [accountIds]);
 
   const run = async (action: () => Promise<void>) => {
@@ -109,6 +113,12 @@ export default function App() {
   const clearRecurring = (setting: RecurringSetting) =>
     run(async () => {
       await api.clearRecurring(setting.id);
+      await reload();
+    });
+
+  const saveEmergencyFund = (settings: EmergencyFundInput) =>
+    run(async () => {
+      await api.setEmergencyFund(settings);
       await reload();
     });
 
@@ -180,7 +190,10 @@ export default function App() {
             />
             <div className="page" key={`${tab}${period.start}${period.end}`}>
               {tab === "overview" ? (
-                <Overview txns={filtered} period={period} first={first} keyOf={keyOf} categories={categories} />
+                <Overview txns={filtered} period={period} first={first} keyOf={keyOf} categories={categories}>
+                  {/* One fund covers the household, so it ignores the account filter. */}
+                  {emergencyFund && <EmergencyFundSentence txns={all ?? []} categories={categories} settings={emergencyFund} onSave={saveEmergencyFund} />}
+                </Overview>
               ) : (
                 <Spending
                   txns={filtered}

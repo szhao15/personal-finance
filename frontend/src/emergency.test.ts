@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emergencyFund, MAX_MONTHS, parseMonths, PRESET_MONTHS } from "./emergency";
+import { emergencyFund, MAX_MONTHS, parseDollars, parseMonths, PRESET_MONTHS, toAmount } from "./emergency";
 
 describe("parseMonths", () => {
   it("accepts whole months in range", () => {
@@ -7,6 +7,18 @@ describe("parseMonths", () => {
   });
   it("rejects anything else", () => {
     for (const bad of ["", " ", "0", "-3", "4.5", "1e1", "six", "Infinity", String(MAX_MONTHS + 1)]) expect(parseMonths(bad)).toBeNull();
+  });
+});
+
+describe("parseDollars", () => {
+  it("reads amounts exactly", () => {
+    expect(["0", "2500", "$12,000", "950.5", " 0.29 ", "9999999999.99"].map(parseDollars)).toEqual([0, 250_000, 1_200_000, 95_050, 29, 999_999_999_999]);
+  });
+  it("rejects anything else", () => {
+    for (const bad of ["", "-5", "1.234", "1,2", "abc", "1e3", "10000000000"]) expect(parseDollars(bad)).toBeNull();
+  });
+  it("round-trips to the API's decimal string", () => {
+    expect([0, 5, 95_050].map(toAmount)).toEqual(["0.00", "0.05", "950.50"]);
   });
 });
 

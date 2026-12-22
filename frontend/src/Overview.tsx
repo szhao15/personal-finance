@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { isSpending, totalSpent } from "./analytics";
 import type { Category, Transaction } from "./api";
 import { MonthBars, PaceChart } from "./Charts";
@@ -7,7 +7,7 @@ import { biggestChange, categoryRows, incomeAndSpending, monthName, monthlySpent
 import { PurchaseList, Sentence } from "./ui";
 
 /** Am I OK this month, and what's behind it? */
-export function Overview({ txns, period, first, keyOf, categories }: { txns: Transaction[]; period: Period; first: string; keyOf: Key; categories: Category[] }) {
+export function Overview({ txns, period, first, keyOf, categories, children }: { txns: Transaction[]; period: Period; first: string; keyOf: Key; categories: Category[]; children?: ReactNode }) {
   const month = monthName(period.month!);
   const { spent, income, hasIncome } = useMemo(() => incomeAndSpending(txns, period), [txns, period]);
   const usual = useMemo(() => usualSpent(txns, period, first), [txns, period, first]);
@@ -54,6 +54,7 @@ export function Overview({ txns, period, first, keyOf, categories }: { txns: Tra
         </p>
       )}
       <NeedsSentence txns={txns} categories={categories} />
+      {children}
       <Sentence
         key={period.start}
         panels={{ months: () => <div className="evidence one"><MonthBars months={monthlySpent(txns, period, first)} selected={period.month} /></div> }}
